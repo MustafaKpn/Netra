@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Network Inspector
+GenericName=Network Traffic Viewer
+Comment=See what your computer is talking to, live
+Exec=network-inspector
+Icon=network-inspector
+Terminal=false
+Categories=Network;Monitor;System;
+Keywords=network;traffic;packets;connections;monitor;
+StartupWMClass=network-inspector

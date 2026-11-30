@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "network-inspector"
+dynamic = ["version"]
+description = "A friendly live network traffic inspector for Linux, with a local web UI."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["psutil>=5.9"]
+keywords = ["network", "traffic", "monitor", "packet", "inspector", "linux"]
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: System :: Networking :: Monitoring",
+]
+
+[project.scripts]
+network-inspector = "network_inspector.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "network_inspector.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+network_inspector = ["web/*", "web/flags/*.svg", "data/*"]
