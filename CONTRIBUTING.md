@@ -65,3 +65,7 @@ There is no build step. Edit a file under `src/network_inspector/`, restart
 
 The release workflow builds the `.deb` and wheel and attaches them to a
 GitHub Release.
+
+Every change that reaches `main` gets its own version and release, so
+`network-inspector --update` always offers the newest code. Use a patch number
+(1.2.0 → 1.2.1) for fixes and a minor number (1.2.1 → 1.3.0) for new features.

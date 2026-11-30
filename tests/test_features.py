@@ -251,7 +251,10 @@ class ApiTests(unittest.TestCase):
         status, headers, _ = cls.request("GET", f"/?token={cls.app.token}", cookie="")
         assert status == 302, status
         cls.cookie = headers["Set-Cookie"].split(";")[0]
-        time.sleep(1.2)                       # let sample traffic arrive
+        # wait for sample traffic instead of guessing how long it takes
+        deadline = time.time() + 10
+        while not cls.app.engine.flows and time.time() < deadline:
+            time.sleep(0.05)
 
     @classmethod
     def tearDownClass(cls):

@@ -3,6 +3,13 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.1
+
+### Fixed
+
+- Demo mode shows traffic immediately instead of sometimes starting empty.
+- A test that depended on that timing no longer fails at random.
+
 ## 1.2.0
 
 ### Added

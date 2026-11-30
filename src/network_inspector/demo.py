@@ -182,8 +182,10 @@ class DemoBackend(threading.Thread):
         self._stop_evt.set()
 
     def run(self):
-        sessions = [self._background()]
         weights = [s[4] for s in SITES]
+        # start with one visit under way, so the list is never empty at first
+        first = self.rnd.choices(SITES, weights)[0]
+        sessions = [self._background(), self._session(*first[:4])]
         while not self._stop_evt.wait(0.04):
             if len(sessions) < 9 and self.rnd.random() < 0.10:
                 site = self.rnd.choices(SITES, weights)[0]
