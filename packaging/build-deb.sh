@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/network_inspector/__init__.py)
-MAINTAINER=${DEB_MAINTAINER:-"Network Inspector maintainers <maintainers@example.invalid>"}
+MAINTAINER=${DEB_MAINTAINER:-"Mustafa Kaplan <MustafaKpn@users.noreply.github.com>"}
 ROOT=$(mktemp -d)
 trap 'rm -rf "$ROOT"' EXIT
 
@@ -24,7 +24,8 @@ chmod 755 "$ROOT/usr/bin/network-inspector"
 cp packaging/network-inspector.desktop "$ROOT/usr/share/applications/"
 cp src/network_inspector/web/icon.svg \
     "$ROOT/usr/share/icons/hicolor/scalable/apps/network-inspector.svg"
-cp README.md THIRD_PARTY_NOTICES.md "$ROOT/usr/share/doc/network-inspector/"
+cp README.md THIRD_PARTY_NOTICES.md CHANGELOG.md "$ROOT/usr/share/doc/network-inspector/"
+cp LICENSE "$ROOT/usr/share/doc/network-inspector/copyright"
 find "$ROOT" -type d -exec chmod 755 {} +
 find "$ROOT" -type f ! -path "$ROOT/usr/bin/*" -exec chmod 644 {} +
 
@@ -39,6 +40,7 @@ Depends: python3 (>= 3.10), python3-psutil
 Recommends: python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, wireshark-common, pkexec | policykit-1
 Installed-Size: $SIZE
 Maintainer: $MAINTAINER
+Homepage: https://github.com/MustafaKpn/network-inspector
 Description: Friendly live network traffic inspector
  Shows network interfaces, live traffic with country flags, a saved book of
  every address contacted (with when it was called), and statistics charts.

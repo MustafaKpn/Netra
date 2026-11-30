@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS addresses (
     bytes_in INTEGER NOT NULL DEFAULT 0,
     bytes_out INTEGER NOT NULL DEFAULT 0,
     pkts_in INTEGER NOT NULL DEFAULT 0,
-    pkts_out INTEGER NOT NULL DEFAULT 0
+    pkts_out INTEGER NOT NULL DEFAULT 0,
+    label TEXT NOT NULL DEFAULT '',
+    watched INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS calls (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -73,6 +75,13 @@ CREATE TABLE IF NOT EXISTS buckets (
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
+# Columns added after 1.0.0. Older databases get them on first open.
+MIGRATIONS = {
+    "addresses": {
+        "label": "TEXT NOT NULL DEFAULT ''",
+        "watched": "INTEGER NOT NULL DEFAULT 0",
+    },
+}
 SET_COLUMNS = ("hostnames", "ports", "services", "procs", "ifaces")
 SET_LIMIT = 40
 RANGES = {  # name -> (seconds back, bucket seconds)
@@ -85,7 +94,7 @@ RANGES = {  # name -> (seconds back, bucket seconds)
 ADDRESS_SORTS = {
     "last_seen": "last_seen", "first_seen": "first_seen", "calls": "calls",
     "bytes": "(bytes_in + bytes_out)", "ip": "ip", "country": "country",
-    "org": "org",
+    "org": "org", "label": "label",
 }
 
 
@@ -101,12 +110,20 @@ class Store:
             self.db.execute("PRAGMA journal_mode=WAL")
             self.db.execute("PRAGMA synchronous=NORMAL")
             self.db.executescript(SCHEMA)
+            self._migrate()
             self.db.commit()
         if self.path != ":memory:":
             try:
                 Path(self.path).chmod(0o600)   # browsing metadata: owner only
             except OSError:
                 pass
+
+    def _migrate(self):
+        for table, columns in MIGRATIONS.items():
+            have = {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}
+            for name, definition in columns.items():
+                if name not in have:
+                    self.db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
 
     # -- settings -------------------------------------------------------
     def get_meta(self, key, default=None):
@@ -188,6 +205,26 @@ class Store:
                             (json.dumps(names), ip))
             self.db.commit()
 
+    def set_mark(self, ip: str, label: str, watched: bool) -> bool:
+        """Set the user's label and watchlist flag. False if the IP is not saved."""
+        with self.lock:
+            cur = self.db.execute("UPDATE addresses SET label=?, watched=? WHERE ip=?",
+                                  (label, int(bool(watched)), ip))
+            self.db.commit()
+            return cur.rowcount > 0
+
+    def marks(self) -> dict[str, tuple]:
+        """ip -> (label, watched) for every address the user has marked."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT ip, label, watched FROM addresses"
+                " WHERE label != '' OR watched = 1").fetchall()
+        return {r[0]: (r[1], bool(r[2])) for r in rows}
+
+    def known_ips(self) -> set[str]:
+        with self.lock:
+            return {r[0] for r in self.db.execute("SELECT ip FROM addresses")}
+
     def prune(self, days: int):
         if not days:
             return
@@ -206,17 +243,28 @@ class Store:
 
     # -- reads ------------------------------------------------------------
     def addresses(self, q="", scope="", country="", sort="last_seen", order="desc",
-                  limit=200, offset=0) -> dict:
+                  limit=200, offset=0, since=0.0) -> dict:
+        """One page of the address book.
+
+        scope: "" (all), "public", "local", "watched", or "new" (first seen
+        at or after ``since``).
+        """
         where, args = [], []
         if q:
             like = f"%{q.lower()}%"
             where.append("(ip LIKE ? OR lower(hostnames) LIKE ? OR lower(org) LIKE ?"
-                         " OR lower(procs) LIKE ? OR lower(services) LIKE ?)")
-            args += [like] * 5
+                         " OR lower(procs) LIKE ? OR lower(services) LIKE ?"
+                         " OR lower(label) LIKE ?)")
+            args += [like] * 6
         if scope == "public":
             where.append("scope = 'public'")
         elif scope == "local":
             where.append("scope != 'public'")
+        elif scope == "watched":
+            where.append("watched = 1")
+        elif scope == "new":
+            where.append("first_seen >= ?")
+            args.append(float(since))
         if country:
             where.append("country = ?")
             args.append(country.upper())
@@ -233,8 +281,10 @@ class Store:
             countries = [r[0] for r in self.db.execute(
                 "SELECT DISTINCT country FROM addresses WHERE country != ''"
                 " ORDER BY country")]
-            grand = self.db.execute("SELECT COUNT(*) FROM addresses").fetchone()[0]
-        return {"total": total, "all": grand, "countries": countries,
+            grand, watched = self.db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(watched), 0) FROM addresses").fetchone()
+        return {"total": total, "all": grand, "watched": watched,
+                "countries": countries,
                 "rows": [_addr(r) for r in rows]}
 
     def address(self, ip: str) -> dict | None:
@@ -243,7 +293,7 @@ class Store:
             if row is None:
                 return None
             calls = self.db.execute(
-                "SELECT * FROM calls WHERE ip=? ORDER BY started DESC LIMIT 300",
+                "SELECT * FROM calls c WHERE ip=? ORDER BY started DESC LIMIT 300",
                 (ip,)).fetchall()
             activity = self.db.execute(
                 "SELECT CAST(started / 3600 AS INTEGER) * 3600 AS hour, COUNT(*),"
@@ -265,90 +315,102 @@ class Store:
         return [dict(r) for r in rows]
 
     def stats(self, rng="24h", iface="") -> dict:
-        back, step = RANGES.get(rng, RANGES["24h"])
+        """Totals and chart data for a time range, optionally for one interface."""
         now = time.time()
         with self.lock:
-            if back is None:
-                first = self.db.execute("SELECT MIN(minute) FROM buckets").fetchone()[0]
-                since = (first or now) - 1
-                span = now - since
-                step = 3600 if span <= 3 * 86400 else 86400
-                if span <= 3 * 3600:
-                    step = 60
-            else:
-                since = now - back
-            bw, bargs = "minute >= ?", [int(since)]
-            cw, cargs = "ended >= ?", [since]
+            since, step = self._range_window(rng, now)
+            # WHERE clauses for the two tables the numbers come from
+            bucket_where, bucket_args = "minute >= ?", [int(since)]
+            call_where, call_args = "c.ended >= ?", [since]
             if iface:
-                bw += " AND iface = ?"
-                bargs.append(iface)
-                cw += " AND iface = ?"
-                cargs.append(iface)
-            q = self.db.execute
+                bucket_where += " AND iface = ?"
+                bucket_args.append(iface)
+                call_where += " AND c.iface = ?"
+                call_args.append(iface)
 
-            def grouped(col, limit=12):
-                return [list(r) for r in q(
-                    f"SELECT {col}, SUM(bytes_in), SUM(bytes_out),"
-                    f" SUM(pkts_in + pkts_out) FROM buckets WHERE {bw}"
-                    f" GROUP BY {col} ORDER BY SUM(bytes_in + bytes_out) DESC,"
-                    f" SUM(pkts_in + pkts_out) DESC LIMIT {limit}", bargs)]
+            def by(column, limit=12):
+                """Traffic grouped by one bucket column, biggest first."""
+                return [list(r) for r in self.db.execute(
+                    f"SELECT {column}, SUM(bytes_in), SUM(bytes_out),"
+                    f" SUM(pkts_in + pkts_out) FROM buckets WHERE {bucket_where}"
+                    f" GROUP BY {column} ORDER BY SUM(bytes_in + bytes_out) DESC,"
+                    f" SUM(pkts_in + pkts_out) DESC LIMIT {int(limit)}", bucket_args)]
 
-            series_rows = q(
+            series_rows = self.db.execute(
                 f"SELECT (minute / {step}) * {step} AS t, SUM(bytes_in),"
-                f" SUM(bytes_out), SUM(pkts_in + pkts_out) FROM buckets WHERE {bw}"
-                f" GROUP BY t ORDER BY t", bargs).fetchall()
-            totals = q(
+                f" SUM(bytes_out), SUM(pkts_in + pkts_out) FROM buckets"
+                f" WHERE {bucket_where} GROUP BY t ORDER BY t", bucket_args).fetchall()
+            totals = self.db.execute(
                 f"SELECT COALESCE(SUM(bytes_in),0), COALESCE(SUM(bytes_out),0),"
                 f" COALESCE(SUM(pkts_in),0), COALESCE(SUM(pkts_out),0)"
-                f" FROM buckets WHERE {bw}", bargs).fetchone()
-            calls_n, addr_n = q(
-                f"SELECT COUNT(*), COUNT(DISTINCT ip) FROM calls WHERE {cw}",
-                cargs).fetchone()
-            new_addr = q("SELECT COUNT(*) FROM addresses WHERE first_seen >= ?",
-                         (since,)).fetchone()[0]
-            top_addr = [dict(r) for r in q(
+                f" FROM buckets WHERE {bucket_where}", bucket_args).fetchone()
+            calls, addresses = self.db.execute(
+                f"SELECT COUNT(*), COUNT(DISTINCT c.ip) FROM calls c WHERE {call_where}",
+                call_args).fetchone()
+            new_addresses = self.db.execute(
+                "SELECT COUNT(*) FROM addresses WHERE first_seen >= ?",
+                (since,)).fetchone()[0]
+            top_addresses = [dict(r) for r in self.db.execute(
                 f"SELECT c.ip AS ip, SUM(c.bytes_in) AS bytes_in,"
                 f" SUM(c.bytes_out) AS bytes_out, COUNT(*) AS calls,"
                 f" a.country AS country, a.org AS org, a.hostnames AS hostnames,"
-                f" a.scope AS scope FROM calls c LEFT JOIN addresses a ON a.ip = c.ip"
-                f" WHERE {cw.replace('ended', 'c.ended').replace('iface', 'c.iface')}"
-                f" GROUP BY c.ip ORDER BY SUM(c.bytes_in + c.bytes_out) DESC,"
-                f" COUNT(*) DESC LIMIT 10", cargs)]
-            countries = grouped("country", 250)
-            data = {
-                "range": rng, "since": since, "until": now, "step": step,
-                "totals": {"bytes_in": totals[0], "bytes_out": totals[1],
-                           "pkts_in": totals[2], "pkts_out": totals[3],
-                           "calls": calls_n, "addresses": addr_n,
-                           "new_addresses": new_addr,
-                           "countries": sum(1 for c in countries
-                                            if c[0] not in ("", "ZZ"))},
-                "countries": countries[:12],
-                "services": grouped("service"),
-                "transports": grouped("transport", 8),
-                "procs": grouped("proc"),
-                "ifaces": grouped("iface"),
-                "addresses": top_addr,
-            }
-        for a in data["addresses"]:
+                f" a.scope AS scope, a.label AS label"
+                f" FROM calls c LEFT JOIN addresses a ON a.ip = c.ip"
+                f" WHERE {call_where} GROUP BY c.ip"
+                f" ORDER BY SUM(c.bytes_in + c.bytes_out) DESC, COUNT(*) DESC"
+                f" LIMIT 10", call_args)]
+            countries = by("country", 250)
+            services, transports = by("service"), by("transport", 8)
+            procs, ifaces = by("proc"), by("iface")
+
+        for a in top_addresses:
             try:
                 a["hostnames"] = json.loads(a["hostnames"] or "[]")
             except ValueError:
                 a["hostnames"] = []
-        # fill gaps so the time axis is continuous
-        have = {int(r[0]): r for r in series_rows}
-        t0 = (int(since) // step) * step
-        if back is None and series_rows:
-            t0 = int(series_rows[0][0])
-        series = []
-        t = t0
-        end = int(now)
-        while t <= end and len(series) < 2000:
-            r = have.get(t)
-            series.append([t, r[1], r[2], r[3]] if r else [t, 0, 0, 0])
-            t += step
-        data["series"] = series
-        return data
+        return {
+            "range": rng, "since": since, "until": now, "step": step,
+            "totals": {
+                "bytes_in": totals[0], "bytes_out": totals[1],
+                "pkts_in": totals[2], "pkts_out": totals[3],
+                "calls": calls, "addresses": addresses,
+                "new_addresses": new_addresses,
+                # "" = local network, "ZZ" = unknown: neither is a country
+                "countries": sum(1 for c in countries if c[0] not in ("", "ZZ")),
+            },
+            "countries": countries[:12], "services": services,
+            "transports": transports, "procs": procs, "ifaces": ifaces,
+            "addresses": top_addresses,
+            "series": _fill_gaps(series_rows, since, now, step, rng == "all"),
+        }
+
+    def _range_window(self, rng: str, now: float) -> tuple[float, int]:
+        """(start time, seconds per chart point) for a named range."""
+        back, step = RANGES.get(rng, RANGES["24h"])
+        if back is not None:
+            return now - back, step
+        first = self.db.execute("SELECT MIN(minute) FROM buckets").fetchone()[0]
+        since = (first or now) - 1
+        span = now - since
+        if span <= 3 * 3600:
+            step = 60
+        elif span <= 3 * 86400:
+            step = 3600
+        return since, step
+
+
+def _fill_gaps(rows, since, now, step, start_at_first_row) -> list[list]:
+    """Add zero points for quiet periods so the time axis is continuous."""
+    have = {int(r[0]): r for r in rows}
+    t = (int(since) // step) * step
+    if start_at_first_row and rows:
+        t = int(rows[0][0])
+    series = []
+    while t <= int(now) and len(series) < 2000:
+        r = have.get(t)
+        series.append([t, r[1], r[2], r[3]] if r else [t, 0, 0, 0])
+        t += step
+    return series
 
 
 def _merge(existing: list, new) -> list:
@@ -365,4 +427,5 @@ def _addr(row) -> dict:
             d[c] = json.loads(d[c])
         except ValueError:
             d[c] = []
+    d["watched"] = bool(d.get("watched"))
     return d

@@ -13,6 +13,7 @@ import json
 import mimetypes
 import os
 import socket
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,7 +24,8 @@ from . import __version__, geo
 
 WEB_DIR = Path(__file__).parent / "web"
 COOKIE = "ni_session"
-STREAM_INTERVAL = 0.3
+STREAM_INTERVAL = 0.3     # seconds between batches on the live stream
+MAX_POST_BYTES = 65536
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -101,17 +103,26 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
+        # Refusals close the connection, so an unread body is never mistaken
+        # for the start of another request.
+        self.close_connection = True
         if not self._host_ok() or not self._authed():
             return self._error(403, "forbidden")
         if self.headers.get("X-Requested-With") != "network-inspector":
             return self._error(403, "missing request header")
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > 65536:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._error(400, "bad length")
+        if not 0 <= length <= MAX_POST_BYTES:
             return self._error(413, "too large")
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
         except ValueError:
             return self._error(400, "bad json")
+        if not isinstance(body, dict):
+            return self._error(400, "expected a JSON object")
+        self.close_connection = False
         path = urlsplit(self.path).path
         fn = getattr(self, "api_post_" + path[5:].replace("/", "_"), None) \
             if path.startswith("/api/") else None
@@ -138,7 +149,8 @@ class Handler(BaseHTTPRequestHandler):
         if rel == "index.html":
             extra["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data:; style-src 'self'"
-                " 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+                " 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none';"
+                " form-action 'none'")
         self._send(200, target.read_bytes(), ctype, extra)
 
     # -- GET endpoints ------------------------------------------------------
@@ -154,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
             "data_path": app.store.path,
             "hostname": socket.gethostname(),
             "can_quit": app.can_quit,
+            "demo": app.demo,
         })
 
     def api_get_interfaces(self, q):
@@ -175,7 +188,13 @@ class Handler(BaseHTTPRequestHandler):
         self._json(self.app.store.addresses(
             q=q.get("q", ""), scope=q.get("scope", ""), country=q.get("country", ""),
             sort=q.get("sort", "last_seen"), order=q.get("order", "desc"),
-            limit=int(q.get("limit", 200)), offset=int(q.get("offset", 0))))
+            limit=int(q.get("limit", 200)), offset=int(q.get("offset", 0)),
+            since=self.app.engine.started_at))
+
+    def api_get_flows(self, q):
+        """Current connections, for the Connections view."""
+        self._json({"flows": self.app.engine.flows_snapshot(int(q.get("limit", 500))),
+                    "now": time.time()})
 
     def api_get_address(self, q):
         row = self.app.store.address(q["ip"])
@@ -248,6 +267,14 @@ class Handler(BaseHTTPRequestHandler):
     def api_post_settings(self, body):
         self.app.engine.update_settings(body)
         self._json({"ok": True, "settings": self.app.engine.settings})
+
+    def api_post_mark(self, body):
+        """Label an address and/or put it on the watchlist."""
+        ok = self.app.engine.set_mark(str(body["ip"]), body.get("label", ""),
+                                      bool(body.get("watched")))
+        if not ok:
+            return self._error(404, "Address not saved yet")
+        self._json({"ok": True})
 
     def api_post_clear(self, body):
         if body.get("what") == "saved":
@@ -329,6 +356,12 @@ def _downloads_dir() -> Path:
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # A browser closing a connection early is normal, not an error.
+        if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
 
 
 def make_server(app, port: int) -> Server:

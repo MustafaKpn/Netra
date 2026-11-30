@@ -1,141 +1,174 @@
 # Network Inspector
 
-See what your Linux computer is talking to, live, in a friendly window.
+[![CI](https://github.com/MustafaKpn/network-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/MustafaKpn/network-inspector/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- **Traffic** – every packet as a row: time, request or response, country flag,
-  who it went to, protocol, size, program. Filter as you type.
-- **Addresses** – every unique address ever contacted is saved with what is
-  known about it (country, network owner, names, programs, ports, totals) and
-  a log of **when it was called**.
-- **Statistics** – totals and charts: speed right now, data over time,
-  countries, addresses, protocols, programs, interfaces.
-- **Interfaces** – each network connection (Wi-Fi, Ethernet, VPN, virtual…)
-  with live speed, addresses, and a switch to record it or not.
+**See what your Linux computer is talking to, live, in a friendly window.**
 
-Everything stays on your computer. Country and owner lookups use bundled
-offline data; nothing is sent anywhere. Packet contents are never saved.
+Every connection gets a country flag, a name, the program that made it, and a
+place in a saved address book that remembers when each address was called.
+Everything stays on your computer.
 
-## Install
+![The Traffic screen showing live packets with country flags](docs/screenshots/traffic.png)
 
-Debian / Ubuntu / Linux Mint (recommended, gives you a menu entry and an app window):
+## What you get
+
+| Screen | What it shows |
+|---|---|
+| **Traffic** | Every packet as a row: time, request or response, flag, who, protocol, size, program. Or switch to **Connections** for one row per connection with live speed. Filter as you type. |
+| **Addresses** | Every unique address ever contacted, with country, network owner, names, programs, ports, totals, and a log of **when it was called**. Add your own labels and a watchlist. |
+| **Statistics** | Totals and charts for the last hour up to all time: speed, data over time, countries, addresses, protocols, programs, interfaces. |
+| **Interfaces** | Each network connection (Wi-Fi, Ethernet, VPN, virtual) with live speed and a switch to record it or not. |
+
+<table>
+<tr>
+<td><img src="docs/screenshots/statistics.png" alt="Statistics screen with charts"></td>
+<td><img src="docs/screenshots/address-details.png" alt="Details of one saved address"></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/connections.png" alt="Connections view"></td>
+<td><img src="docs/screenshots/statistics-light.png" alt="Statistics screen in the light theme"></td>
+</tr>
+</table>
+
+Screenshots are from demo mode, which uses made-up data.
+
+## Quick start
+
+You need Linux and Python 3.10 or newer.
 
 ```sh
-./packaging/build-deb.sh                      # makes dist/network-inspector_1.0.0_all.deb
-sudo apt install ./dist/network-inspector_1.0.0_all.deb
-network-inspector                             # or open it from the applications menu
+git clone https://github.com/MustafaKpn/network-inspector.git
+cd network-inspector
+./install.sh
 ```
 
-Any Linux with Python 3.10+ (opens in your browser instead of an app window):
+Then open **Network Inspector** from your applications menu, or run
+`network-inspector`.
+
+Just want to look first? This needs no installation and no permissions:
 
 ```sh
-pipx install dist/network_inspector-1.0.0-py3-none-any.whl   # or: pip install .
-network-inspector
+git clone https://github.com/MustafaKpn/network-inspector.git
+cd network-inspector
+PYTHONPATH=src python3 -m network_inspector --demo
 ```
 
-Run from the source folder without installing (needs `python3-psutil`):
+(`--demo` shows sample traffic. It needs the `psutil` Python package:
+`sudo apt install python3-psutil`.)
 
-```sh
-PYTHONPATH=src python3 -m network_inspector
-```
+**The full step-by-step guide, including permissions and troubleshooting, is
+in [docs/SETUP.md](docs/SETUP.md).**
 
 ## Seeing packets needs permission
 
-Linux only lets privileged programs read raw packets. The app picks the best
-option it can, and tells you which one is active (top of the window):
+Linux only lets privileged programs read raw packets. Network Inspector picks
+the best option available and tells you which one is active.
 
-| Mode | When | What you get |
+| Mode | How you get it | What you see |
 |---|---|---|
-| Full capture (dumpcap) | Wireshark's `dumpcap` is installed and you are in the `wireshark` group | everything, no password |
-| Full capture (administrator helper) | you click **Enable full capture** and enter your password, or start with `sudo` | everything |
-| Limited mode | none of the above | which addresses are contacted and when, but no sizes or packet details |
+| **Full capture, no password** | Wireshark's `dumpcap` installed and your user in the `wireshark` group | everything |
+| **Full capture, with password** | click **Enable full capture** in the app, or start with `sudo` | everything |
+| **Limited mode** | nothing set up | which addresses are contacted and when, without sizes or packet details |
+| **Demo mode** | `network-inspector --demo` | made-up sample traffic |
 
-To set up the no-password option once:
+Not sure where you stand? Ask the app:
 
 ```sh
-sudo apt install wireshark-common
-sudo dpkg-reconfigure wireshark-common     # answer "Yes"
-sudo usermod -aG wireshark "$USER"         # then log out and back in
+network-inspector --doctor
 ```
 
-Only one small file runs with administrator rights
-(`capture_helper.py`, about 80 lines, standard library only). It reads packets
-and passes them on; the web server and everything else run as you.
+It checks your computer and prints the exact command to fix anything missing.
 
 ## Filtering
 
-Type in the filter box on the Traffic tab. Words are combined with AND.
+Type in the filter box on the Traffic screen. Words are combined with AND.
 
 | You type | You get |
 |---|---|
 | `google` | rows mentioning google anywhere |
 | `port:443` | either port is 443 |
 | `country:US` or `country:germany` | by country code or name |
-| `proto:dns`, `proto:udp` | by protocol |
-| `ip:192.168.` | address starts with / contains |
-| `host:github` `proc:firefox` `iface:wlp2s0` `dir:out` | name, program, interface, direction |
+| `proto:dns` or `proto:udp` | by protocol |
+| `ip:192.168.` | address contains |
+| `host:github` `proc:firefox` `iface:wlan0` `dir:out` | name, program, interface, direction |
+| `is:new` | addresses never seen before this session |
+| `is:watched` `label:nas` | your watchlist and labels |
 | `-proto:dns` | a leading minus excludes |
 
-The dropdowns next to the box do the same for interface, protocol, direction
-and country. Click any row for details; **Show only this address** filters to it.
+Click any row for details. The details panel has one-click filters for that
+address, program, protocol or country.
 
-## Options
+Keyboard: `/` filter, `1`–`4` screens, `P` pause, `C` packets/connections,
+`↑` `↓` `Enter` select and open, `Esc` close.
 
-```
-network-inspector [--browser] [--no-open] [--port N] [--data-dir DIR]
-                  [--backend auto|dumpcap|helper|connections]
-```
+## Privacy and safety
 
-- `--browser` open in the web browser even when an app window is available
-- `--no-open` start in the background and print the private link
-- `--port 0` pick any free port (default 8642)
+- **Nothing leaves your computer.** Country and owner lookups use bundled
+  offline tables. There is no telemetry and no update check.
+- **Packet contents are never saved.** Only addresses, names, sizes and times
+  are stored, in `~/.local/share/network-inspector/` (readable only by you).
+  Choose how long to keep history, or delete it all, under **Settings**.
+- **Only you can open it.** The interface is served on `127.0.0.1` only and
+  needs a private session cookie.
+- **Very little runs with administrator rights:** one small file
+  ([`capture_helper.py`](src/network_inspector/capture_helper.py), standard
+  library only) that reads packets and passes them on.
 
-Saved data lives in `~/.local/share/network-inspector/inspector.db` (SQLite,
-readable only by you). Change how long history is kept, or delete it all, under
-**Settings**.
+Only inspect networks and computers you are allowed to. See
+[SECURITY.md](SECURITY.md) for the security model and how to report a problem.
 
 ## Good to know
 
-- **Flags show where an address is registered**, not always where the server
-  physically is (for example `1.1.1.1` shows Australia).
+- **Flags show where an address is registered**, which is not always where
+  the server physically is (for example `1.1.1.1` shows Australia).
 - **VPN on?** The same data appears twice: once inside the tunnel and once,
-  encrypted, on Wi-Fi/Ethernet. Untick one interface on the Interfaces tab, or
-  pick one interface in Statistics.
+  encrypted, on Wi-Fi/Ethernet. Untick one interface on the Interfaces screen,
+  or pick one interface in Statistics.
 - **Program names are best effort.** Very short connections can finish before
   the program is identified.
-- **Names** come from DNS answers and TLS/HTTP handshakes seen while the app is
-  running. Encrypted DNS in a browser hides them.
-- **Very fast transfers** can outrun the decoder; the capture tool then drops
-  packets, so byte totals for that burst read low. The Interfaces tab uses the
-  kernel's own counters and stays exact. (In a synthetic test the decoder
-  handled about 118,000 packets per second on the development laptop; the
-  ceiling with real capture has not been measured.)
-- The loopback interface `lo` is not recorded by default (it is noisy). Turn it
-  on in Interfaces.
+- **Names** come from DNS answers and TLS/HTTP handshakes seen while the app
+  runs. Encrypted DNS in a browser hides them.
+- **Very fast transfers** can outrun the decoder; totals for that burst then
+  read low. The Interfaces screen uses the kernel's own counters and stays
+  exact.
 
-## How it is built
-
-Python standard library plus `psutil`; plain HTML/CSS/JS with no build step.
+## Command line
 
 ```
-src/network_inspector/
-  capture.py         swappable capture backends (dumpcap, helper, connections)
-  capture_helper.py  the only privileged code: packet socket -> pcap on stdout
-  decode.py          IPv4/IPv6/TCP/UDP/ICMP/ARP + DNS, TLS SNI, HTTP summaries
-  engine.py          rows, connections, address book, per-minute statistics
-  store.py           SQLite: addresses, calls, buckets
-  ifaces.py          interface inventory, live rates, port -> program map
-  geo.py             offline IP -> country / network owner
-  server.py          local web server (127.0.0.1 only) + JSON API + event stream
-  app.py             command line, app window
-  web/               the user interface and flag images
-  data/              offline lookup tables
-tools/build_geodb.py refresh the lookup tables
-packaging/           .deb builder and desktop entry
-tests/               python3 -m unittest discover -s tests
+network-inspector [--demo] [--doctor] [--browser] [--no-open]
+                  [--port N] [--data-dir DIR]
+                  [--backend auto|dumpcap|helper|connections]
 ```
 
-The UI is reachable only from this computer, only with a private session
-cookie, and rejects requests with a foreign `Host` header.
+| Option | Meaning |
+|---|---|
+| `--demo` | sample traffic; needs no permissions and saves nothing |
+| `--doctor` | check the setup and explain how to fix problems |
+| `--browser` | open in your web browser instead of an app window |
+| `--no-open` | start without a window and print the private link |
+| `--port N` | local port for the interface (default 8642; `0` picks a free one) |
+| `--data-dir DIR` | keep the saved data somewhere else |
 
-Bundled data and assets are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-No license has been chosen for this project's own code yet.
+## For developers
+
+Python standard library plus `psutil`. Plain HTML, CSS and JavaScript modules
+with no build step and no dependencies.
+
+```sh
+make run      # start from the source folder
+make demo     # start with sample data
+make test     # Python and JavaScript tests
+make deb      # build the .deb package
+```
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the code is organised.
+- [CONTRIBUTING.md](CONTRIBUTING.md) explains how to propose a change.
+- [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+
+## License
+
+[MIT](LICENSE). Bundled data and flag images have their own licenses, listed
+in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): country data from
+ip-location-db (CC0), network-owner data from
+[DB-IP](https://db-ip.com) and RouteViews (CC BY 4.0), flags from flag-icons (MIT).

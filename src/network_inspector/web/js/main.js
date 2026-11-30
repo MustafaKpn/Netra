@@ -1,0 +1,153 @@
+// Start-up: loads the first state, opens the live stream, and connects the
+// screens. Each screen lives in its own file; they talk through the message
+// bus in state.js.
+
+import { $, $$, toast } from './dom.js';
+import { fmtRate } from './format.js';
+import { app, on, emit } from './state.js';
+import { api } from './api.js';
+import { initTraffic, addRows, lastRowId, toggleMode } from './traffic.js';
+import { initConnections } from './connections.js';
+import { initAddresses, loadAddresses } from './addresses.js';
+import { initStats, loadStats } from './stats.js';
+import { initInterfaces, loadInterfaces } from './interfaces.js';
+import { initDrawer, closeDetails } from './drawer.js';
+import { initSettings } from './settings.js';
+
+const VIEWS = { traffic: 'Traffic', addresses: 'Addresses', stats: 'Statistics', ifaces: 'Interfaces' };
+
+// ---------------------------------------------------------------- screens
+/** Show one screen. The address bar's #name is the source of truth. */
+function showView(name) {
+  if (!VIEWS[name]) name = 'traffic';
+  app.view = name;
+  for (const link of $$('a.nav')) {
+    if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  for (const view of $$('.view')) view.hidden = view.id !== `view-${name}`;
+  $('#title').textContent = VIEWS[name];
+  document.title = `${VIEWS[name]} · Network Inspector`;
+  emit('view-shown', name);
+}
+const viewFromHash = () => showView(location.hash.slice(1));
+
+// ---------------------------------------------------------------- capture status
+function showCaptureStatus(capture, paused) {
+  app.capture = capture;
+  app.paused = paused;
+  const pill = $('#cap-pill');
+  const limited = capture.mode === 'connections';
+  const kind = paused ? 'paused' : capture.mode === 'demo' ? 'demo' : capture.full ? 'live' : 'limited';
+  pill.className = `pill ${kind}`;
+  $('span', pill).textContent = paused ? 'Paused'
+    : capture.mode === 'demo' ? 'Demo mode · sample data'
+      : capture.full ? 'Recording · full capture' : capture.label;
+  $('#btn-pause').textContent = paused ? 'Resume' : 'Pause';
+
+  $('#banner').hidden = !limited;
+  if (limited) {
+    $('#banner-text').textContent = 'Connections are listed, but sizes and packet details need permission to capture packets. '
+      + (capture.can_elevate ? 'You will be asked for your password.'
+        : 'Run "network-inspector --doctor" in a terminal to see how to fix this.')
+      + (capture.message ? ` (${capture.message})` : '');
+    $('#btn-elevate').hidden = !capture.can_elevate;
+  }
+}
+
+async function togglePause() {
+  const result = await api('/api/capture', { action: app.paused ? 'resume' : 'pause' });
+  showCaptureStatus(result.capture, result.paused);
+}
+
+async function askForFullCapture(button) {
+  button.disabled = true;
+  button.textContent = 'Waiting for permission…';
+  try {
+    const result = await api('/api/capture', { action: 'elevate' });
+    showCaptureStatus(result.capture, app.paused);
+    toast(result.ok ? 'Full capture is on.' : (result.capture.message || 'Permission was not granted.'));
+  } catch (err) { toast(err.message); }
+  button.disabled = false;
+  button.textContent = 'Enable full capture';
+}
+
+// ---------------------------------------------------------------- live stream
+/** Once-a-second update from the server. */
+function onTick(tick) {
+  showCaptureStatus(tick.capture, tick.paused);
+  $('#rate-in').textContent = fmtRate(tick.rate[1]);
+  $('#rate-out').textContent = fmtRate(tick.rate[2]);
+  const newest = app.rates[app.rates.length - 1];
+  if (!newest || tick.rate[0] > newest[0]) {
+    app.rates.push(tick.rate);
+    if (app.rates.length > 300) app.rates.shift();
+  }
+  emit('tick', tick);
+}
+
+/** Open the event stream; if it drops, reconnect from the last row we have. */
+function connectStream() {
+  const stream = new EventSource(`/api/stream?cursor=${lastRowId()}`);
+  stream.addEventListener('packets', (event) => addRows(JSON.parse(event.data)));
+  stream.addEventListener('tick', (event) => onTick(JSON.parse(event.data)));
+  stream.onerror = () => {
+    stream.close();
+    $('#cap-pill').className = 'pill';
+    $('#cap-pill span').textContent = 'Reconnecting…';
+    setTimeout(connectStream, 1500);
+  };
+}
+
+// ---------------------------------------------------------------- keyboard
+function onShortcut(event) {
+  if (event.key === 'Escape') { closeDetails(); return; }
+  const typing = event.target.closest?.('input, select, textarea, [contenteditable]');
+  if (typing || event.ctrlKey || event.metaKey || event.altKey || $('dialog:modal')) return;
+  const views = Object.keys(VIEWS);
+  if (event.key >= '1' && event.key <= String(views.length)) location.hash = views[event.key - 1];
+  else if (event.key === '/') { event.preventDefault(); emit('focus-filter'); }
+  else if (event.key === 'p' || event.key === 'P') togglePause();
+  else if (event.key === 'c' || event.key === 'C') { location.hash = 'traffic'; toggleMode(); }
+}
+
+// ---------------------------------------------------------------- start
+async function start() {
+  const info = await api('/api/state');
+  Object.assign(app, {
+    countries: info.countries, settings: info.settings, rates: info.live.rates,
+    started: info.live.started, demo: info.demo,
+  });
+
+  initTraffic();
+  initConnections();
+  initAddresses();
+  initStats();
+  initInterfaces();
+  initDrawer();
+  initSettings(info);
+  for (const i of info.interfaces) emit('interface-seen', i.name);
+
+  on('show-view', (name) => { if (location.hash === `#${name}`) showView(name); else location.hash = name; });
+  addEventListener('hashchange', viewFromHash);
+  $('#btn-pause').addEventListener('click', togglePause);
+  $('#btn-elevate').addEventListener('click', (event) => askForFullCapture(event.target));
+  document.addEventListener('keydown', onShortcut);
+
+  showCaptureStatus(info.capture, info.live.paused);
+  viewFromHash();
+  connectStream();
+  loadAddresses(true);                       // fills the count in the sidebar
+
+  // Refresh whichever screen is showing. Hidden windows do no work.
+  setInterval(() => { if (!document.hidden && app.view === 'ifaces') loadInterfaces(); }, 1000);
+  setInterval(() => {
+    if (document.hidden) return;
+    if (app.view === 'stats') loadStats();
+    if (app.view === 'addresses') loadAddresses();
+  }, 5000);
+}
+
+start().catch((err) => {
+  document.body.textContent = `Network Inspector could not start: ${err.message}`;
+});

@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- "light dark" = follow the system. theme-init.js pins a saved choice before first paint. -->
+<meta name="color-scheme" content="light dark">
+<script src="theme-init.js"></script>
 <title>Network Inspector</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+
+<!-- Icons, referenced with <svg><use href="#i-name"/></svg> -->
+<svg width="0" height="0" class="defs" aria-hidden="true">
   <defs>
     <symbol id="i-device" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 17h6M10 13.5V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-lan" viewBox="0 0 20 20"><path d="M3 9.5 10 3.5l7 6V17H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 17v-4.5h4V17" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
@@ -24,161 +30,210 @@
     <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-close" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 3 18 16.5H2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="currentColor"/></symbol>
+    <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z" fill="currentColor"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 12 12"><path d="M3 5l3-3 3 3" class="sort-up" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7.5l3 3 3-3" class="sort-down" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
 <div class="app">
+  <!-- These are page sections, so they are real links, not ARIA tabs. -->
   <nav class="side" aria-label="Sections">
     <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Network<br>Inspector</span></div>
-    <button class="nav on" data-tab="traffic"><svg><use href="#i-traffic"/></svg><span>Traffic</span></button>
-    <button class="nav" data-tab="addresses"><svg><use href="#i-book"/></svg><span>Addresses</span><b class="count" id="nav-addr"></b></button>
-    <button class="nav" data-tab="stats"><svg><use href="#i-chart"/></svg><span>Statistics</span></button>
-    <button class="nav" data-tab="ifaces"><svg><use href="#i-plug"/></svg><span>Interfaces</span></button>
-    <div class="side-fill"></div>
-    <div class="side-live" title="Traffic captured right now, all monitored interfaces">
-      <div><svg class="ic-in"><use href="#i-down"/></svg><span id="rate-in">0 B/s</span></div>
-      <div><svg class="ic-out"><use href="#i-up"/></svg><span id="rate-out">0 B/s</span></div>
+    <a class="nav" href="#traffic" aria-current="page"><svg aria-hidden="true"><use href="#i-traffic"/></svg><span>Traffic</span></a>
+    <a class="nav" href="#addresses"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Addresses</span><b class="count" id="nav-addr"></b></a>
+    <a class="nav" href="#stats"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>Statistics</span></a>
+    <a class="nav" href="#ifaces"><svg aria-hidden="true"><use href="#i-plug"/></svg><span>Interfaces</span></a>
+    <div class="fill"></div>
+    <div class="side-live" title="Traffic captured right now, all recorded interfaces">
+      <div><svg class="ic-in" aria-hidden="true"><use href="#i-down"/></svg><span id="rate-in">0 B/s</span><span class="sr-only">received</span></div>
+      <div><svg class="ic-out" aria-hidden="true"><use href="#i-up"/></svg><span id="rate-out">0 B/s</span><span class="sr-only">sent</span></div>
     </div>
-    <button class="nav" id="open-settings"><svg><use href="#i-gear"/></svg><span>Settings</span></button>
+    <button type="button" class="nav" id="open-settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
   </nav>
 
   <main>
     <header class="top">
       <h1 id="title">Traffic</h1>
-      <span class="pill" id="cap-pill"><i></i><span>Starting…</span></span>
-      <div class="top-fill"></div>
-      <button class="btn" id="btn-pause">Pause</button>
-      <button class="btn ghost" id="btn-theme" title="Switch light / dark">Theme</button>
+      <span class="pill" id="cap-pill" role="status"><i></i><span>Starting…</span></span>
+      <div class="fill"></div>
+      <button type="button" class="btn" id="btn-pause" title="Pause or resume recording (P)">Pause</button>
     </header>
 
     <div class="banner" id="banner" hidden>
-      <svg><use href="#i-warn"/></svg>
+      <svg aria-hidden="true"><use href="#i-warn"/></svg>
       <div><b>Limited mode.</b> <span id="banner-text"></span></div>
-      <button class="btn" id="btn-elevate">Enable full capture</button>
+      <button type="button" class="btn" id="btn-elevate">Enable full capture</button>
     </div>
 
-    <!-- TRAFFIC -->
-    <section class="tab on" id="tab-traffic">
+    <!-- ============================== TRAFFIC ============================== -->
+    <section class="view" id="view-traffic" aria-labelledby="title">
       <div class="toolbar">
-        <input type="search" id="f-q" placeholder="Filter…  e.g.  google  port:443  country:US  -proto:dns" autocomplete="off" spellcheck="false">
-        <select id="f-if" title="Interface"><option value="">All interfaces</option></select>
-        <select id="f-svc" title="Protocol"><option value="">All protocols</option></select>
-        <select id="f-dir" title="Direction">
+        <div class="seg" role="group" aria-label="What to list">
+          <button type="button" data-mode="packets" aria-pressed="true">Packets</button>
+          <button type="button" data-mode="connections" aria-pressed="false">Connections</button>
+        </div>
+        <input type="search" id="f-q" aria-label="Filter traffic" placeholder="Filter…  e.g.  google  port:443  country:US  is:new  -proto:dns" autocomplete="off" spellcheck="false">
+        <select id="f-if" aria-label="Interface"><option value="">All interfaces</option></select>
+        <select id="f-svc" aria-label="Protocol"><option value="">All protocols</option></select>
+        <select id="f-dir" aria-label="Direction">
           <option value="">Both directions</option>
           <option value="out">Requests (sent)</option>
           <option value="in">Responses (received)</option>
           <option value="local">Local only</option>
         </select>
-        <select id="f-cc" title="Country"><option value="">All countries</option></select>
+        <select id="f-cc" aria-label="Country"><option value="">All countries</option></select>
         <label class="check"><input type="checkbox" id="f-public"> Internet only</label>
-        <button class="btn ghost" id="f-reset" hidden>Reset filters</button>
-        <button class="btn ghost" id="btn-clear" title="Empty this list (saved addresses are kept)">Clear list</button>
+        <button type="button" class="btn ghost" id="f-reset" hidden>Reset filters</button>
+        <button type="button" class="btn ghost" id="btn-clear" title="Empty this list (saved addresses are kept)">Clear list</button>
       </div>
-      <div class="thead trow">
-        <div>Time</div><div>Direction</div><div>From</div><div>To</div><div>Protocol</div>
-        <div class="num">Size</div><div>Program</div><div>Interface</div><div>Details</div>
+
+      <div class="mode" id="mode-packets">
+        <div class="vtable" role="table" aria-label="Captured packets">
+          <div class="thead trow" role="row">
+            <div role="columnheader">Time</div><div role="columnheader">Direction</div>
+            <div role="columnheader">From</div><div role="columnheader">To</div>
+            <div role="columnheader">Protocol</div><div role="columnheader" class="num">Size</div>
+            <div role="columnheader">Program</div><div role="columnheader">Interface</div>
+            <div role="columnheader">Details</div>
+          </div>
+          <div class="vlist" id="vlist" tabindex="0" role="rowgroup" aria-label="Packets. Use the arrow keys to select a row, Enter for details.">
+            <div class="vspace" id="vspace"><div class="vwin" id="vwin"></div></div>
+            <div class="empty" id="traffic-empty">Waiting for traffic…</div>
+          </div>
+        </div>
       </div>
-      <div class="vlist" id="vlist" tabindex="0"><div class="vspace" id="vspace"><div class="vwin" id="vwin"></div></div>
-        <div class="empty" id="traffic-empty">Waiting for traffic…</div>
+
+      <div class="mode" id="mode-connections" hidden>
+        <div class="scroll" role="region" aria-labelledby="c-caption" tabindex="0">
+          <table class="table" id="c-table">
+            <caption id="c-caption" class="sr-only">Current connections</caption>
+            <thead><tr>
+              <th scope="col">State</th>
+              <th scope="col"><button type="button" data-sort="name">Address<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col"><button type="button" data-sort="svc">Protocol<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col"><button type="button" data-sort="proc">Program<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col">Interface</th>
+              <th scope="col" class="num"><button type="button" data-sort="bytes_in">Received<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col" class="num"><button type="button" data-sort="bytes_out">Sent<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col" class="num"><button type="button" data-sort="speed">Speed<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col"><button type="button" data-sort="started">Started<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+              <th scope="col" aria-sort="descending"><button type="button" data-sort="last">Last activity<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+          <div class="empty" id="c-empty" hidden>No connections right now.</div>
+        </div>
       </div>
+
       <div class="statusbar">
         <span id="st-count">0 rows</span>
         <span id="st-skip" class="amber" hidden></span>
-        <div class="top-fill"></div>
-        <button class="btn small" id="btn-follow" hidden>↓ Jump to newest</button>
+        <div class="fill"></div>
+        <button type="button" class="btn small" id="btn-follow" hidden>↓ Jump to newest</button>
       </div>
     </section>
 
-    <!-- ADDRESSES -->
-    <section class="tab" id="tab-addresses">
+    <!-- ============================== ADDRESSES ============================== -->
+    <section class="view" id="view-addresses" aria-labelledby="title" hidden>
       <div class="toolbar">
-        <input type="search" id="a-q" placeholder="Search address, name, owner, program…" autocomplete="off" spellcheck="false">
-        <select id="a-scope">
-          <option value="">Internet and local</option>
+        <input type="search" id="a-q" aria-label="Search saved addresses" placeholder="Search address, name, label, owner, program…" autocomplete="off" spellcheck="false">
+        <select id="a-scope" aria-label="Which addresses">
+          <option value="">All addresses</option>
           <option value="public">Internet only</option>
           <option value="local">Local network only</option>
+          <option value="watched">Watchlist</option>
+          <option value="new">New this session</option>
         </select>
-        <select id="a-cc"><option value="">All countries</option></select>
-        <div class="top-fill"></div>
-        <button class="btn ghost" data-export="addresses:csv">Export CSV</button>
-        <button class="btn ghost" data-export="addresses:json">Export JSON</button>
-        <button class="btn ghost" data-export="calls:csv" title="Every recorded call, with timestamps">Export call log</button>
+        <select id="a-cc" aria-label="Country"><option value="">All countries</option></select>
+        <div class="fill"></div>
+        <button type="button" class="btn ghost" data-export="addresses:csv">Export CSV</button>
+        <button type="button" class="btn ghost" data-export="addresses:json">Export JSON</button>
+        <button type="button" class="btn ghost" data-export="calls:csv" title="Every recorded call, with timestamps">Export call log</button>
       </div>
-      <div class="scroll">
+      <div class="scroll" role="region" aria-labelledby="a-caption" tabindex="0">
         <table class="table" id="a-table">
+          <caption id="a-caption" class="sr-only">Saved addresses</caption>
           <thead><tr>
-            <th data-sort="country">Country</th>
-            <th data-sort="ip">Address</th>
-            <th>Name</th>
-            <th data-sort="org">Network owner</th>
-            <th>Protocols</th>
-            <th>Programs</th>
-            <th class="num" data-sort="calls">Calls</th>
-            <th class="num" data-sort="bytes">Data</th>
-            <th data-sort="last_seen">Last seen</th>
-            <th data-sort="first_seen">First seen</th>
+            <th scope="col"><button type="button" data-sort="country">Country<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col"><button type="button" data-sort="ip">Address<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col">Name</th>
+            <th scope="col"><button type="button" data-sort="org">Network owner<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col">Protocols</th>
+            <th scope="col">Programs</th>
+            <th scope="col" class="num"><button type="button" data-sort="calls">Calls<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col" class="num"><button type="button" data-sort="bytes">Data<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col" aria-sort="descending"><button type="button" data-sort="last_seen">Last seen<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
+            <th scope="col"><button type="button" data-sort="first_seen">First seen<svg aria-hidden="true"><use href="#i-sort"/></svg></button></th>
           </tr></thead>
           <tbody></tbody>
         </table>
         <div class="empty" id="a-empty" hidden>No addresses saved yet.</div>
-        <div class="more"><button class="btn" id="a-more" hidden>Show more</button></div>
+        <div class="more"><button type="button" class="btn" id="a-more" hidden>Show more</button></div>
       </div>
       <div class="statusbar"><span id="a-count"></span></div>
     </section>
 
-    <!-- STATISTICS -->
-    <section class="tab" id="tab-stats">
+    <!-- ============================== STATISTICS ============================== -->
+    <section class="view" id="view-stats" aria-labelledby="title" hidden>
       <div class="toolbar">
         <div class="seg" id="s-range" role="group" aria-label="Time range">
-          <button data-range="1h">Last hour</button>
-          <button data-range="24h" class="on">24 hours</button>
-          <button data-range="7d">7 days</button>
-          <button data-range="30d">30 days</button>
-          <button data-range="all">All time</button>
+          <button type="button" data-range="1h" aria-pressed="false">Last hour</button>
+          <button type="button" data-range="24h" aria-pressed="true">24 hours</button>
+          <button type="button" data-range="7d" aria-pressed="false">7 days</button>
+          <button type="button" data-range="30d" aria-pressed="false">30 days</button>
+          <button type="button" data-range="all" aria-pressed="false">All time</button>
         </div>
-        <select id="s-if" title="Interface"><option value="">All interfaces</option></select>
-        <div class="top-fill"></div>
+        <select id="s-if" aria-label="Interface"><option value="">All interfaces</option></select>
+        <div class="fill"></div>
         <div class="legend"><span><i class="sw in"></i>Received</span><span><i class="sw out"></i>Sent</span></div>
       </div>
-      <div class="scroll pad viz-root">
+      <div class="scroll pad">
         <div class="tiles" id="s-tiles"></div>
         <div class="grid2">
-          <div class="card wide">
-            <div class="card-h"><h3>Speed right now</h3><span class="sub">bytes per second, last 5 minutes, this session</span><button class="link" data-table="c-live">Table</button></div>
+          <div class="card">
+            <div class="card-h"><h2>Speed right now</h2><span class="sub">bytes per second, last 5 minutes, this session</span><button type="button" class="link" data-table="c-live">Table</button></div>
             <div class="chart" id="c-live"></div>
           </div>
-          <div class="card wide">
-            <div class="card-h"><h3>Data over time</h3><span class="sub" id="c-series-sub"></span><button class="link" data-table="c-series">Table</button></div>
+          <div class="card">
+            <div class="card-h"><h2>Data over time</h2><span class="sub" id="c-series-sub"></span><button type="button" class="link" data-table="c-series">Table</button></div>
             <div class="chart" id="c-series"></div>
           </div>
-          <div class="card"><div class="card-h"><h3>Countries</h3><span class="sub">where the other end is registered</span></div><div id="c-countries"></div></div>
-          <div class="card"><div class="card-h"><h3>Most contacted addresses</h3><span class="sub">by data exchanged</span></div><div id="c-addresses"></div></div>
-          <div class="card"><div class="card-h"><h3>Protocols</h3><span class="sub">what kind of traffic</span></div><div id="c-services"></div></div>
-          <div class="card"><div class="card-h"><h3>Programs</h3><span class="sub">which app on this computer</span></div><div id="c-procs"></div></div>
-          <div class="card"><div class="card-h"><h3>Interfaces</h3><span class="sub">which network connection</span></div><div id="c-ifaces"></div></div>
-          <div class="card"><div class="card-h"><h3>Transport</h3><span class="sub">TCP, UDP and others</span></div><div id="c-transports"></div></div>
+          <div class="card"><div class="card-h"><h2>Countries</h2><span class="sub">where the other end is registered</span></div><div id="c-countries"></div></div>
+          <div class="card"><div class="card-h"><h2>Most contacted addresses</h2><span class="sub">by data exchanged</span></div><div id="c-addresses"></div></div>
+          <div class="card"><div class="card-h"><h2>Protocols</h2><span class="sub">what kind of traffic</span></div><div id="c-services"></div></div>
+          <div class="card"><div class="card-h"><h2>Programs</h2><span class="sub">which app on this computer</span></div><div id="c-procs"></div></div>
+          <div class="card"><div class="card-h"><h2>Interfaces</h2><span class="sub">which network connection</span></div><div id="c-ifaces"></div></div>
+          <div class="card"><div class="card-h"><h2>Transport</h2><span class="sub">TCP, UDP and others</span></div><div id="c-transports"></div></div>
         </div>
-        <p class="foot">Statistics count captured traffic on monitored interfaces. When a VPN is on, the same data is counted once inside the tunnel and once on the physical interface; pick one interface above to avoid that. Program names are best effort.</p>
+        <p class="foot">Statistics count captured traffic on recorded interfaces. When a VPN is on, the same data is counted once inside the tunnel and once on the physical interface; pick one interface above to avoid that. Program names are best effort.</p>
       </div>
     </section>
 
-    <!-- INTERFACES -->
-    <section class="tab" id="tab-ifaces">
+    <!-- ============================== INTERFACES ============================== -->
+    <section class="view" id="view-ifaces" aria-labelledby="title" hidden>
       <div class="scroll pad"><div class="if-grid" id="if-grid"></div></div>
     </section>
   </main>
-
-  <aside class="drawer" id="drawer" hidden aria-label="Details">
-    <header><h2 id="d-title">Details</h2><button class="icon-btn" id="d-close" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-    <div class="drawer-body" id="d-body"></div>
-  </aside>
 </div>
 
-<dialog id="settings">
+<!-- Details panel: a non-modal dialog, so the page stays usable while it is open. -->
+<dialog class="drawer" id="drawer" popover="manual" aria-labelledby="d-title">
+  <header><h2 id="d-title">Details</h2><button type="button" class="icon-btn" id="d-close" aria-label="Close details"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="drawer-body" id="d-body"></div>
+</dialog>
+
+<dialog class="modal" id="settings" closedby="any" aria-labelledby="set-title">
   <form method="dialog">
-    <header><h2>Settings</h2><button class="icon-btn" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+    <header><h1 id="set-title">Settings</h1><button class="icon-btn" aria-label="Close settings"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
     <div class="dlg-body">
-      <h4>Saved data</h4>
+      <fieldset class="theme" id="set-theme">
+        <legend>Appearance</legend>
+        <label><input type="radio" name="theme" value="light dark"> <span id="theme-system">System</span></label>
+        <label><input type="radio" name="theme" value="light"> Light</label>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+      </fieldset>
+
+      <h2>Saved data</h2>
       <p class="muted">Addresses, call history and statistics are stored only on this computer:<br><code id="set-path"></code><br>Packet contents are never saved.</p>
       <label class="row">Keep call history and statistics for
         <select id="set-retention">
@@ -188,7 +243,18 @@
         </select>
       </label>
       <div class="row"><button type="button" class="btn amber-btn" id="set-clear">Delete all saved data…</button></div>
-      <h4>About</h4>
+
+      <h2>Keyboard shortcuts</h2>
+      <dl class="keys">
+        <dt><kbd>/</kbd></dt><dd>Jump to the filter box</dd>
+        <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Traffic, Addresses, Statistics, Interfaces</dd>
+        <dt><kbd>P</kbd></dt><dd>Pause or resume recording</dd>
+        <dt><kbd>C</kbd></dt><dd>Switch between packets and connections</dd>
+        <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dt><dd>Select a packet and open its details</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close the details panel</dd>
+      </dl>
+
+      <h2>About</h2>
       <p class="muted">Network Inspector <span id="set-version"></span>. Country flags show where an address is <b>registered</b>, which is not always where the server physically is. Lookups happen offline; nothing is sent anywhere.</p>
       <p class="muted">Country data: ip-location-db (CC0). Network owner data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> and RouteViews (CC BY 4.0). Flags: flag-icons (MIT).</p>
       <div class="row" id="set-quit-row" hidden><button type="button" class="btn" id="set-quit">Quit Network Inspector</button></div>
@@ -196,8 +262,8 @@
   </form>
 </dialog>
 
+<p class="sr-only" id="announce" role="status"></p>
 <div class="tip" id="tip" hidden></div>
-<div class="toast" id="toast" hidden></div>
-<script src="app.js"></script>
+<div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>

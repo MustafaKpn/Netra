@@ -1,0 +1,210 @@
+# How the code is organised
+
+This page is for anyone who wants to read or change the code. It explains the
+moving parts in the order data flows through them.
+
+## The big picture
+
+```
+   network card
+        │  raw packets
+        ▼
+┌──────────────────┐   pcap stream    ┌───────────────┐
+│ capture backend  │ ───────────────▶ │   decode.py   │  bytes → {src, dst, ports,
+│ (capture.py)     │                  └───────┬───────┘          protocol, summary}
+└──────────────────┘                          ▼
+                                      ┌───────────────┐
+        interfaces, programs ───────▶ │   engine.py   │  rows, connections,
+        (ifaces.py)                   │               │  addresses, per-minute totals
+        country, owner ─────────────▶ │               │
+        (geo.py)                      └───┬───────┬───┘
+                                 every 3 s│       │ in memory
+                                          ▼       ▼
+                                   ┌──────────┐ ┌────────────┐
+                                   │ store.py │ │ server.py  │  127.0.0.1 only
+                                   │ (SQLite) │ │ JSON + SSE │
+                                   └──────────┘ └─────┬──────┘
+                                                      ▼
+                                              web/ (the interface)
+```
+
+One sentence each:
+
+- **Capture** gets packets from the kernel.
+- **Decode** turns bytes into a small summary.
+- **Engine** keeps the live list, groups packets into connections, and
+  remembers addresses and statistics.
+- **Store** saves addresses, calls and statistics in SQLite.
+- **Server** hands all of that to the interface in the browser window.
+
+## Words used in the code
+
+| Word | Meaning |
+|---|---|
+| **packet** | one captured network packet |
+| **row** | the small record describing one packet in the live list |
+| **flow** | one connection: every packet between a local port and a remote address and port |
+| **call** | a flow, once saved to the database (this is the "when it was called" log) |
+| **address** | a unique remote IP and everything learned about it |
+| **bucket** | one minute of traffic totals, used by the charts |
+| **mark** | a user's label and/or watchlist flag on an address |
+| **scope** | what kind of address it is: public (internet), private (LAN), loopback, multicast… |
+
+## Python files (`src/network_inspector/`)
+
+| File | Job |
+|---|---|
+| `app.py` | Command line. Builds the pieces, opens the window, shuts down cleanly. |
+| `capture.py` | Chooses and runs a capture backend; parses the pcap stream they emit. |
+| `capture_helper.py` | The only code that may run as administrator. Opens a packet socket and writes pcap to stdout. Standard library only, no imports from the app. |
+| `decode.py` | IPv4, IPv6, TCP, UDP, ICMP, ARP, plus DNS answers, TLS server names and HTTP request lines. Never raises on bad input. |
+| `engine.py` | The centre. Read its docstring first. |
+| `store.py` | All SQL lives here. Three tables: `addresses`, `calls`, `buckets`. |
+| `ifaces.py` | Interface list and speeds, and the "local port → program" map (via psutil). |
+| `geo.py` | Offline IP → country and IP → network owner lookups. |
+| `server.py` | Local web server: static files, JSON API, live event stream. |
+| `demo.py` | Demo mode: fake interfaces and a generator of realistic sample packets. |
+| `doctor.py` | `--doctor`: checks the setup and prints fixes. |
+
+### Capture backends
+
+Every backend feeds the same two engine methods, so they are interchangeable:
+
+```python
+engine.on_packet(ts, ifname, pkttype, ethertype, data, wire_len)   # full capture
+engine.on_connection(ts, transport, lip, lport, rip, rport)        # limited mode
+```
+
+| Backend | Needs | Notes |
+|---|---|---|
+| `dumpcap` | Wireshark's dumpcap + `wireshark` group | Child process, pcap on stdout |
+| `helper` | root, or approval through pkexec | `capture_helper.py`, same pcap format |
+| `connections` | nothing | Polls the kernel connection table; no sizes |
+| demo | nothing | `demo.DemoBackend`, builds packets in memory |
+
+To add a backend, produce packets and call `engine.on_packet`. Nothing else
+needs to change.
+
+### Threads
+
+| Thread | Does | Touches disk? |
+|---|---|---|
+| capture | `on_packet` → decode → update memory | no |
+| flusher | every 3 s, writes accumulated changes to SQLite | yes |
+| system monitor | interface speeds and the port → program map | reads `/proc` |
+| HTTP (one per request) | reads memory and SQLite | reads |
+
+One lock (`Engine.lock`) guards all in-memory state. The hot path never waits
+on the disk.
+
+### Database
+
+SQLite, at `~/.local/share/network-inspector/inspector.db`, file mode `0600`.
+
+| Table | One row per | Key columns |
+|---|---|---|
+| `addresses` | unique remote IP | country, owner, names, ports, programs, first/last seen, totals, `label`, `watched` |
+| `calls` | connection | ip, started, ended, protocol, ports, program, bytes |
+| `buckets` | minute × interface × protocol × country × program | bytes and packets in and out |
+| `meta` | setting | JSON value |
+
+New columns are added through `MIGRATIONS` in `store.py`, so older databases
+upgrade themselves when opened.
+
+### Web API
+
+All under `http://127.0.0.1:<port>`, all requiring the session cookie.
+
+| Method and path | Returns |
+|---|---|
+| `GET /api/state` | everything needed at start-up |
+| `GET /api/stream` | server-sent events: `packets` batches and a one-second `tick` |
+| `GET /api/flows` | current connections |
+| `GET /api/packet?id=` | one row plus the first bytes of the packet |
+| `GET /api/addresses?q=&scope=&country=&sort=&order=&limit=` | a page of the address book |
+| `GET /api/address?ip=` | one address with its call log |
+| `GET /api/stats?range=&iface=` | totals and chart data |
+| `GET /api/interfaces` | interface cards |
+| `POST /api/capture` | `{action: pause \| resume \| elevate \| restart}` |
+| `POST /api/mark` | `{ip, label, watched}` |
+| `POST /api/settings` | `{ignored_ifaces, retention_days}` |
+| `POST /api/clear` | `{what: live \| saved}` |
+| `POST /api/export` | writes CSV/JSON to the Downloads folder |
+| `POST /api/resolve` | reverse DNS lookup for one address |
+| `POST /api/quit` | stops the app |
+
+## The interface (`src/network_inspector/web/`)
+
+Plain HTML, CSS and JavaScript modules. No framework, no build step, no
+dependencies: edit a file and reload.
+
+| File | Job |
+|---|---|
+| `index.html` | All markup: four screens, the details panel, the settings dialog. |
+| `style.css` | All styles. Section 1 holds every colour as a `light-dark()` token. |
+| `theme-init.js` | Applies a saved Light/Dark choice before first paint. |
+| `js/main.js` | Start-up, navigation, live stream, keyboard shortcuts. |
+| `js/state.js` | Shared values and the message bus. |
+| `js/api.js` | `api(path, body)`: one function for talking to the server. |
+| `js/dom.js` | Page helpers: `esc()`, flags, tooltip, toast, table row syncing. |
+| `js/format.js` | Numbers and times as text. Pure, unit-tested. |
+| `js/filter.js` | The filter language. Pure, unit-tested. |
+| `js/charts.js` | Line chart, bar list and sparkline, drawn as SVG/HTML. |
+| `js/traffic.js` | Traffic screen: filter bar and the virtual packet list. |
+| `js/connections.js` | Connections view. |
+| `js/addresses.js` | Addresses screen. |
+| `js/stats.js` | Statistics screen. |
+| `js/interfaces.js` | Interfaces screen. |
+| `js/drawer.js` | Details panel for a packet or an address. |
+| `js/settings.js` | Settings dialog and theme. |
+
+### How screens talk to each other
+
+Screens do not import one another. They send messages through `state.js`:
+
+```js
+emit('open-address', '8.8.8.8');     // any screen can ask for the details panel
+on('open-address', openAddress);     // drawer.js answers
+```
+
+The message names are listed at the top of `js/state.js`.
+
+### Rules the interface follows
+
+- **Escape everything.** Host names, URL paths, program names and labels come
+  from the network or the user. They go through `esc()` before entering HTML.
+  The page also forbids inline scripts through its Content-Security-Policy.
+- **System theme by default.** A manual choice lives in Settings and is stored
+  as `<meta name="color-scheme">`; CSS follows it with `light-dark()`.
+- **Native elements first.** `<dialog>` for settings (modal) and details
+  (non-modal popover), links for navigation, buttons inside sortable headers.
+- **Colour is never the only signal.** The current section has a bar, pressed
+  buttons an underline, received/sent a legend and arrows.
+- **Only draw what is visible.** The packet list renders about forty rows no
+  matter how many it holds.
+
+## Tests
+
+```sh
+make test
+```
+
+| File | Covers |
+|---|---|
+| `tests/test_core.py` | decoding (including corrupt input), geo lookups, engine accounting, pcap parsing, the privileged helper's output |
+| `tests/test_features.py` | labels, watchlist, new-address detection, database upgrade, demo mode, the HTTP API and its access rules |
+| `tests/js/*.test.mjs` | the filter language and number/time formatting |
+
+All test data is synthetic.
+
+## Common changes
+
+| I want to… | Start in |
+|---|---|
+| recognise another protocol | `decode.py` (`TCP_SERVICES`, `_tcp_payload`, `_l4`) |
+| add a filter keyword | `web/js/filter.js` and `tests/js/filter.test.mjs` |
+| add a column to the address book | `store.py` (`SCHEMA` + `MIGRATIONS`), then `web/js/addresses.js` |
+| add a chart | `store.py` `stats()`, then `web/js/stats.js` |
+| add a capture method | `capture.py` |
+| refresh country/owner data | `tools/update_geodb.sh` |
+| refresh README screenshots | `make screenshots` |

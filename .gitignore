@@ -8,3 +8,5 @@ dist/
 *.db-shm
 *.pcap
 *.pcapng
+.claude/
+node_modules/

@@ -5,8 +5,10 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import signal
 import sys
+import tempfile
 import threading
 import urllib.request
 import webbrowser
@@ -56,17 +58,32 @@ class App:
         from .server import make_server
         from .store import Store
 
-        folder = Path(args.data_dir) if args.data_dir else data_dir()
+        self.demo = bool(args.demo)
+        self._temp_dir = None
+        if self.demo:
+            # sample data never mixes with (or overwrites) the real database
+            self._temp_dir = tempfile.mkdtemp(prefix="network-inspector-demo-")
+            folder = Path(self._temp_dir)
+        else:
+            folder = Path(args.data_dir) if args.data_dir else data_dir()
         self.token = load_token(folder)
         self.stopping = threading.Event()
         self.can_quit = True
         self._quit_hooks = []
         self.store = Store(folder / "inspector.db")
-        self.monitor = SystemMonitor()
+        if self.demo:
+            from .demo import DemoCapture, DemoMonitor, seed_history
+            seed_history(self.store)
+            self.monitor = DemoMonitor()
+        else:
+            self.monitor = SystemMonitor()
         self.server = make_server(self, args.port)
         self.port = self.server.server_address[1]
         self.engine = Engine(self.store, self.monitor, own_port=self.port)
-        self.capture = CaptureManager(self.engine, self.port, prefer=args.backend)
+        if self.demo:
+            self.capture = DemoCapture(self.engine, self.monitor)
+        else:
+            self.capture = CaptureManager(self.engine, self.port, prefer=args.backend)
         self.url = f"http://127.0.0.1:{self.port}/?token={self.token}"
 
     def start(self):
@@ -87,6 +104,8 @@ class App:
         self.monitor.stop()
         self.engine.stop()
         self.server.shutdown()
+        if self._temp_dir:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
 
 
 def run_window(app: App) -> bool:
@@ -158,11 +177,20 @@ def main(argv=None) -> int:
                         choices=["auto", "dumpcap", "helper", "connections"],
                         help="how to capture traffic (default: best available)")
     parser.add_argument("--data-dir", help="where to keep the saved data")
+    parser.add_argument("--demo", action="store_true",
+                        help="show made-up sample traffic (needs no permissions,"
+                             " saves nothing)")
+    parser.add_argument("--doctor", action="store_true",
+                        help="check this computer's setup and explain any problem")
     parser.add_argument("--version", action="version",
                         version=f"network-inspector {__version__}")
     args = parser.parse_args(argv)
 
-    if already_running(args.port):
+    if args.doctor:
+        from .doctor import run_doctor
+        return run_doctor()
+
+    if not args.demo and already_running(args.port):
         folder = Path(args.data_dir) if args.data_dir else data_dir()
         url = f"http://127.0.0.1:{args.port}/?token={load_token(folder)}"
         print("Network Inspector is already running; opening it.")
@@ -184,7 +212,8 @@ def main(argv=None) -> int:
     print(f"Network Inspector {__version__}  -  {status['label']}")
     if status["message"]:
         print(f"  note: {status['message']}")
-    print(f"  data: {app.store.path}")
+    if not app.demo:
+        print(f"  data: {app.store.path}")
     try:
         if args.no_open:
             print(f"  open: {app.url}")

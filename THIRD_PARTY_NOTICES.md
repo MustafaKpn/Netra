@@ -19,4 +19,6 @@ Both databases were converted to a compact binary range table; no ranges were
 edited, but neighbouring ranges with the same value were merged and IPv6
 ranges are stored by their 64-bit routing prefix.
 
+The project's own code is under the MIT license (see `LICENSE`).
+
 Runtime dependency (not bundled): [psutil](https://github.com/giampaolo/psutil), BSD-3-Clause.

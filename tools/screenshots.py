@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Take the README screenshots from demo mode (made-up data only).
+
+Usage:
+    python3 tools/screenshots.py [output-dir]          # default: docs/screenshots
+
+It starts `network-inspector --demo` on a spare port, renders each screen
+off-screen with WebKitGTK (no window appears), and writes PNG files.
+Needs: python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
+from gi.repository import GLib, Gtk, WebKit2  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+SIZE = (1440, 900)
+WARM_UP_MS = 9000      # let sample traffic build up before the first picture
+SETTLE_MS = 2500       # wait after each step before taking the picture
+
+# (file name, JavaScript to run before the picture)
+STEPS = [
+    ("traffic", "1"),
+    ("connections", "document.querySelector('[data-mode=connections]').click()"),
+    ("packet-details",
+     "document.querySelector('[data-mode=packets]').click();"
+     "const q = document.querySelector('#f-q'); q.value = 'info:hello';"
+     "q.dispatchEvent(new Event('input'));"
+     "setTimeout(() => document.querySelector('#vwin .trow')?.click(), 700)"),
+    ("statistics", "document.querySelector('#d-close').click(); location.hash = 'stats'"),
+    ("addresses", "location.hash = 'addresses'"),
+    ("address-details", "document.querySelector('#a-table tbody tr').click()"),
+    ("interfaces", "document.querySelector('#d-close').click(); location.hash = 'ifaces'"),
+    ("statistics-light",
+     "document.querySelector('meta[name=color-scheme]').content = 'light';"
+     "location.hash = 'stats'"),
+]
+
+
+def start_demo():
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), PYTHONUNBUFFERED="1")
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "network_inspector", "--demo", "--no-open", "--port", "0"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        line = proc.stdout.readline()
+        found = re.search(r"http://\S+", line)
+        if found:
+            return proc, found.group(0)
+    proc.terminate()
+    raise SystemExit("demo mode did not start")
+
+
+def main():
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "screenshots"
+    out.mkdir(parents=True, exist_ok=True)
+    proc, url = start_demo()
+    window = Gtk.OffscreenWindow()
+    window.set_default_size(*SIZE)
+    view = WebKit2.WebView()
+    view.get_settings().set_enable_write_console_messages_to_stdout(True)
+    # dark pictures by default; the last step switches to light
+    Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
+    window.add(view)
+    window.show_all()
+    steps = list(STEPS)
+
+    def take(name):
+        def done(v, result):
+            v.get_snapshot_finish(result).write_to_png(str(out / f"{name}.png"))
+            print("wrote", out / f"{name}.png")
+            next_step()
+        view.get_snapshot(WebKit2.SnapshotRegion.VISIBLE, WebKit2.SnapshotOptions.NONE,
+                          None, done)
+
+    def next_step():
+        if not steps:
+            Gtk.main_quit()
+            return
+        name, script = steps.pop(0)
+        view.evaluate_javascript(script, -1, None, None, None, None)
+        GLib.timeout_add(SETTLE_MS, lambda: take(name) and False)
+
+    started = []
+
+    def on_load(v, event):
+        if event == WebKit2.LoadEvent.FINISHED and v.get_uri().endswith("/") and not started:
+            started.append(1)
+            GLib.timeout_add(WARM_UP_MS, lambda: next_step() and False)
+
+    view.connect("load-changed", on_load)
+    view.load_uri(url)
+    GLib.timeout_add(120000, Gtk.main_quit)
+    try:
+        Gtk.main()
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()
