@@ -105,7 +105,8 @@ Keyboard: `/` filter, `1`–`4` screens, `P` pause, `C` packets/connections,
 ## Privacy and safety
 
 - **Nothing leaves your computer.** Country and owner lookups use bundled
-  offline tables. There is no telemetry and no update check.
+  offline tables. There is no telemetry and no automatic update check. The
+  app contacts GitHub only when you run `--update` or `--check-update`.
 - **Packet contents are never saved.** Only addresses, names, sizes and times
   are stored, in `~/.local/share/network-inspector/` (readable only by you).
   Choose how long to keep history, or delete it all, under **Settings**.
@@ -136,8 +137,8 @@ Only inspect networks and computers you are allowed to. See
 ## Command line
 
 ```
-network-inspector [--demo] [--doctor] [--browser] [--no-open]
-                  [--port N] [--data-dir DIR]
+network-inspector [--demo] [--doctor] [--update] [--check-update]
+                  [--browser] [--no-open] [--port N] [--data-dir DIR]
                   [--backend auto|dumpcap|helper|connections]
 ```
 
@@ -145,6 +146,8 @@ network-inspector [--demo] [--doctor] [--browser] [--no-open]
 |---|---|
 | `--demo` | sample traffic; needs no permissions and saves nothing |
 | `--doctor` | check the setup and explain how to fix problems |
+| `--check-update` | say whether a newer version has been published |
+| `--update` | download and install the newest version (add `--yes` to skip the question) |
 | `--browser` | open in your web browser instead of an app window |
 | `--no-open` | start without a window and print the private link |
 | `--port N` | local port for the interface (default 8642; `0` picks a free one) |

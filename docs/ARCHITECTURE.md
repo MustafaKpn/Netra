@@ -65,6 +65,7 @@ One sentence each:
 | `server.py` | Local web server: static files, JSON API, live event stream. |
 | `demo.py` | Demo mode: fake interfaces and a generator of realistic sample packets. |
 | `doctor.py` | `--doctor`: checks the setup and prints fixes. |
+| `updater.py` | `--update` / `--check-update`: the only code that contacts the internet, and only on request. |
 
 ### Capture backends
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from network_inspector import demo  # noqa: E402
+from network_inspector import demo, updater  # noqa: E402
 from network_inspector.app import App  # noqa: E402
 from network_inspector.doctor import run_doctor  # noqa: E402
 from network_inspector.engine import Engine  # noqa: E402
@@ -143,6 +143,100 @@ class DoctorTests(unittest.TestCase):
         code = run_doctor(out)
         self.assertIn(code, (0, 1))
         self.assertIn("Result:", out.getvalue())
+
+
+class UpdaterTests(unittest.TestCase):
+    """The updater is tested against a fake GitHub; no network is used."""
+
+    PREFIX = "https://github.com/MustafaKpn/network-inspector/releases/download/v9.0.0/"
+
+    def release(self, files, tag="v9.0.0"):
+        import hashlib
+        assets = [{"name": name, "size": len(data),
+                   "browser_download_url": self.PREFIX + name,
+                   "digest": "sha256:" + hashlib.sha256(data).hexdigest()}
+                  for name, data in files.items()]
+        body = json.dumps({"tag_name": tag, "html_url": "https://example.com/r",
+                           "assets": assets}).encode()
+
+        def fetch(url):
+            if url == updater.LATEST_URL:
+                return body
+            return files[url.rsplit("/", 1)[1]]
+        return fetch
+
+    def test_version_comparison(self):
+        self.assertEqual(updater.parse_version("v1.2.0"), (1, 2, 0))
+        self.assertTrue(updater.is_newer("1.10.0", "1.9.9"))
+        self.assertFalse(updater.is_newer("1.2.0", "1.2.0"))
+        self.assertFalse(updater.is_newer("1.1.9", "1.2.0"))
+        self.assertFalse(updater.is_newer("garbage", "1.2.0"))
+
+    def test_install_kind(self):
+        kind = updater.install_kind
+        self.assertEqual(kind(Path("/usr/lib/python3/dist-packages/network_inspector")), "deb")
+        self.assertEqual(kind(Path("/home/u/.local/share/pipx/venvs/network-inspector"
+                                   "/lib/python3.12/site-packages/network_inspector")), "pipx")
+        self.assertEqual(kind(Path("/home/u/.local/lib/python3.12/site-packages"
+                                   "/network_inspector")), "pip")
+        self.assertEqual(kind(Path("/home/u/code/network-inspector/src/network_inspector")),
+                         "source")
+
+    def test_check_update_reports_both_outcomes(self):
+        out = io.StringIO()
+        self.assertEqual(updater.check_update(self.release({}), out), 10)
+        self.assertIn("9.0.0 is available", out.getvalue())
+        out = io.StringIO()
+        self.assertEqual(updater.check_update(self.release({}, tag="v0.0.1"), out), 0)
+        self.assertIn("newest version", out.getvalue())
+
+    def test_picks_the_right_file_and_verifies_it(self):
+        files = {"network-inspector_9.0.0_all.deb": b"deb-bytes",
+                 "network_inspector-9.0.0-py3-none-any.whl": b"wheel-bytes"}
+        fetch = self.release(files)
+        release = updater.latest_release(fetch)
+        self.assertTrue(updater.pick_asset(release["assets"], "deb")["name"].endswith(".deb"))
+        wheel = updater.pick_asset(release["assets"], "pipx")
+        self.assertTrue(wheel["name"].endswith(".whl"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = updater.download(wheel, Path(tmp), fetch)
+            self.assertEqual(path.read_bytes(), b"wheel-bytes")
+            # a file that was changed after publishing is refused
+            tampered = dict(wheel, digest="sha256:" + "0" * 64)
+            with self.assertRaises(updater.UpdateError):
+                updater.download(tampered, Path(tmp), fetch)
+            # so is a file that is shorter than announced
+            with self.assertRaises(updater.UpdateError):
+                updater.download(dict(wheel, size=999), Path(tmp), fetch)
+
+    def test_refuses_files_from_anywhere_else(self):
+        bad = [{"name": "x.deb", "browser_download_url": "https://evil.example/x.deb"},
+               {"name": "../x.deb", "browser_download_url": self.PREFIX + "x.deb"}]
+        with self.assertRaises(updater.UpdateError):
+            updater.pick_asset(bad, "deb")
+        with self.assertRaises(updater.UpdateError):
+            updater.download(bad[0], Path("/nonexistent"), lambda url: b"")
+
+    def test_missing_release_and_network_errors_are_explained(self):
+        import urllib.error
+
+        def not_found(url):
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+
+        def offline(url):
+            raise urllib.error.URLError("no route")
+
+        for fetch, words in ((not_found, "No published release"), (offline, "Could not reach")):
+            out = io.StringIO()
+            self.assertEqual(updater.check_update(fetch, out), 1)
+            self.assertIn(words, out.getvalue())
+
+    def test_install_commands(self):
+        deb = updater.install_command("deb", Path("/tmp/x.deb"))
+        self.assertEqual(deb[-4:], ["apt-get", "install", "-y", "/tmp/x.deb"])
+        self.assertEqual(updater.install_command("pipx", Path("/tmp/x.whl"))[:3],
+                         ["pipx", "install", "--force"])
+        self.assertIn("pip", updater.install_command("pip", Path("/tmp/x.whl")))
 
 
 class ApiTests(unittest.TestCase):

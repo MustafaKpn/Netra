@@ -13,23 +13,23 @@ function cardHtml(i, recorded) {
     ['Hardware ID', i.mac ? `<span class="mono">${esc(i.mac)}</span>` : ''],
     ['Link speed', i.speed ? `${fmtNum(i.speed)} Mbit/s` : ''],
     ['Max packet', i.mtu ? `${i.mtu.toLocaleString('en-US')} bytes` : ''],
-    ['Total since boot', `${fmtBytes(i.rx_bytes)} received · ${fmtBytes(i.tx_bytes)} sent`],
+    ['Since boot', `${fmtBytes(i.rx_bytes)} received · ${fmtBytes(i.tx_bytes)} sent`],
     ['Problems', i.errors + i.drops ? `${fmtNum(i.errors)} errors · ${fmtNum(i.drops)} dropped` : ''],
   ]);
   return `<article class="if-card${i.up ? '' : ' down'}">
-    <div class="if-head"><h2>${esc(i.name)}</h2><span class="tag">${esc(i.kind)}</span>
+    <header class="if-head"><h2>${esc(i.name)}</h2><span class="tag">${esc(i.kind)}</span>
       <span class="tag ${i.up ? 'up' : ''}"><i></i>${i.up ? 'Connected' : 'Not connected'}</span>
-      ${i.default ? '<span class="tag accent" title="Internet traffic leaves through this interface">Internet route</span>' : ''}</div>
+      ${i.default ? '<span class="tag accent" title="Internet traffic leaves through this interface">Internet route</span>' : ''}</header>
     <div class="if-rates" title="Speed right now, measured by the system">
       <span><svg class="ic-in" aria-hidden="true"><use href="#i-down"/></svg>${fmtRate(i.rx_rate)}</span>
       <span><svg class="ic-out" aria-hidden="true"><use href="#i-up"/></svg>${fmtRate(i.tx_rate)}</span></div>
     <div class="spark" title="Last minute">${sparkline(i.history)}</div>
     ${facts}
-    <div class="if-foot">
+    <footer class="if-foot">
       <label class="check"><input type="checkbox" data-record="${esc(i.name)}" ${recorded ? 'checked' : ''}> Record traffic on this interface</label>
       <div class="fill"></div>
       <button type="button" class="btn small" data-show="${esc(i.name)}">Show traffic</button>
-    </div></article>`;
+    </footer></article>`;
 }
 
 export async function loadInterfaces() {

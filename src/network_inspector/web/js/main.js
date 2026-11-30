@@ -3,7 +3,7 @@
 // bus in state.js.
 
 import { $, $$, toast } from './dom.js';
-import { fmtRate } from './format.js';
+import { fmtRate, fmtNum } from './format.js';
 import { app, on, emit } from './state.js';
 import { api } from './api.js';
 import { initTraffic, addRows, lastRowId, toggleMode } from './traffic.js';
@@ -44,6 +44,7 @@ function showCaptureStatus(capture, paused) {
     : capture.mode === 'demo' ? 'Demo mode · sample data'
       : capture.full ? 'Recording · full capture' : capture.label;
   $('#btn-pause').textContent = paused ? 'Resume' : 'Pause';
+  $('#btn-pause').classList.toggle('resume', paused);
 
   $('#banner').hidden = !limited;
   if (limited) {
@@ -73,9 +74,17 @@ async function askForFullCapture(button) {
 }
 
 // ---------------------------------------------------------------- live stream
+/** The session counters in the top bar. */
+function showCounters(counters) {
+  $('#ro-flows').textContent = fmtNum(counters.flows);
+  $('#ro-addr').textContent = fmtNum(counters.addresses);
+  $('#ro-new').textContent = fmtNum(counters.new_addresses);
+}
+
 /** Once-a-second update from the server. */
 function onTick(tick) {
   showCaptureStatus(tick.capture, tick.paused);
+  showCounters(tick);
   $('#rate-in').textContent = fmtRate(tick.rate[1]);
   $('#rate-out').textContent = fmtRate(tick.rate[2]);
   const newest = app.rates[app.rates.length - 1];
@@ -135,6 +144,7 @@ async function start() {
   document.addEventListener('keydown', onShortcut);
 
   showCaptureStatus(info.capture, info.live.paused);
+  showCounters(info.live);
   viewFromHash();
   connectStream();
   loadAddresses(true);                       // fills the count in the sidebar

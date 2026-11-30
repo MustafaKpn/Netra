@@ -22,7 +22,8 @@ sensitive, so the design goals are:
 | Other websites cannot read it | Requests with a foreign `Host` header are refused (protects against DNS rebinding). Changes need a custom request header that other sites cannot send. The cookie is `HttpOnly` and `SameSite=Strict`. |
 | Hostile traffic cannot attack the interface | Everything taken from packets is escaped before display, and the page's Content-Security-Policy forbids inline scripts and outside resources. |
 | As little as possible runs as administrator | Only `capture_helper.py` (standard library only) may run elevated. It opens one packet socket, writes packets to its output, and exits when the app closes. It never writes files or opens connections. |
-| Nothing leaves the computer | No telemetry, no update checks, no online lookups. "Look up name" asks your own DNS server, and only when you click it. |
+| Nothing leaves the computer unasked | No telemetry, no automatic update checks, no online lookups. "Look up name" asks your own DNS server, and only when you click it. `--update` and `--check-update` contact GitHub, and only when you run them. |
+| Updates cannot be swapped for something else | `--update` only downloads this project's own release files over HTTPS, checks them against the SHA-256 that GitHub publishes, and shows the install command before running it. |
 | Packet contents are not kept | The first bytes of recent packets are held in memory for the details panel and are never written to disk. |
 
 ## Known limits

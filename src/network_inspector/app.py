@@ -182,6 +182,12 @@ def main(argv=None) -> int:
                              " saves nothing)")
     parser.add_argument("--doctor", action="store_true",
                         help="check this computer's setup and explain any problem")
+    parser.add_argument("--check-update", action="store_true",
+                        help="say whether a newer version has been published")
+    parser.add_argument("--update", action="store_true",
+                        help="download and install the newest version")
+    parser.add_argument("--yes", action="store_true",
+                        help="with --update: install without asking first")
     parser.add_argument("--version", action="version",
                         version=f"network-inspector {__version__}")
     args = parser.parse_args(argv)
@@ -189,6 +195,10 @@ def main(argv=None) -> int:
     if args.doctor:
         from .doctor import run_doctor
         return run_doctor()
+    if args.check_update or args.update:
+        # The only code that contacts the internet, and only when asked.
+        from . import updater
+        return updater.run_update(args.yes) if args.update else updater.check_update()
 
     if not args.demo and already_running(args.port):
         folder = Path(args.data_dir) if args.data_dir else data_dir()

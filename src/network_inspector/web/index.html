@@ -56,13 +56,18 @@
       <h1 id="title">Traffic</h1>
       <span class="pill" id="cap-pill" role="status"><i></i><span>Starting…</span></span>
       <div class="fill"></div>
+      <dl class="readout" title="Since this window was started">
+        <div><dt>Connections</dt><dd id="ro-flows">0</dd></div>
+        <div><dt>Addresses</dt><dd id="ro-addr">0</dd></div>
+        <div><dt>New</dt><dd id="ro-new">0</dd></div>
+      </dl>
       <button type="button" class="btn" id="btn-pause" title="Pause or resume recording (P)">Pause</button>
     </header>
 
     <div class="banner" id="banner" hidden>
       <svg aria-hidden="true"><use href="#i-warn"/></svg>
       <div><b>Limited mode.</b> <span id="banner-text"></span></div>
-      <button type="button" class="btn" id="btn-elevate">Enable full capture</button>
+      <button type="button" class="btn primary" id="btn-elevate">Enable full capture</button>
     </div>
 
     <!-- ============================== TRAFFIC ============================== -->
@@ -72,7 +77,7 @@
           <button type="button" data-mode="packets" aria-pressed="true">Packets</button>
           <button type="button" data-mode="connections" aria-pressed="false">Connections</button>
         </div>
-        <input type="search" id="f-q" aria-label="Filter traffic" placeholder="Filter…  e.g.  google  port:443  country:US  is:new  -proto:dns" autocomplete="off" spellcheck="false">
+        <input type="search" id="f-q" aria-label="Filter traffic" placeholder="Filter:  google  port:443  country:US  is:new" autocomplete="off" spellcheck="false">
         <select id="f-if" aria-label="Interface"><option value="">All interfaces</option></select>
         <select id="f-svc" aria-label="Protocol"><option value="">All protocols</option></select>
         <select id="f-dir" aria-label="Direction">
@@ -190,20 +195,20 @@
       <div class="scroll pad">
         <div class="tiles" id="s-tiles"></div>
         <div class="grid2">
-          <div class="card">
-            <div class="card-h"><h2>Speed right now</h2><span class="sub">bytes per second, last 5 minutes, this session</span><button type="button" class="link" data-table="c-live">Table</button></div>
+          <article class="card">
+            <header class="card-h"><h2>Speed right now</h2><span class="sub">bytes per second, last 5 minutes, this session</span><button type="button" class="link" data-table="c-live">Table</button></header>
             <div class="chart" id="c-live"></div>
-          </div>
-          <div class="card">
-            <div class="card-h"><h2>Data over time</h2><span class="sub" id="c-series-sub"></span><button type="button" class="link" data-table="c-series">Table</button></div>
+          </article>
+          <article class="card">
+            <header class="card-h"><h2>Data over time</h2><span class="sub" id="c-series-sub"></span><button type="button" class="link" data-table="c-series">Table</button></header>
             <div class="chart" id="c-series"></div>
-          </div>
-          <div class="card"><div class="card-h"><h2>Countries</h2><span class="sub">where the other end is registered</span></div><div id="c-countries"></div></div>
-          <div class="card"><div class="card-h"><h2>Most contacted addresses</h2><span class="sub">by data exchanged</span></div><div id="c-addresses"></div></div>
-          <div class="card"><div class="card-h"><h2>Protocols</h2><span class="sub">what kind of traffic</span></div><div id="c-services"></div></div>
-          <div class="card"><div class="card-h"><h2>Programs</h2><span class="sub">which app on this computer</span></div><div id="c-procs"></div></div>
-          <div class="card"><div class="card-h"><h2>Interfaces</h2><span class="sub">which network connection</span></div><div id="c-ifaces"></div></div>
-          <div class="card"><div class="card-h"><h2>Transport</h2><span class="sub">TCP, UDP and others</span></div><div id="c-transports"></div></div>
+          </article>
+          <article class="card"><header class="card-h"><h2>Countries</h2><span class="sub">where the other end is registered</span></header><div id="c-countries"></div></article>
+          <article class="card"><header class="card-h"><h2>Most contacted addresses</h2><span class="sub">by data exchanged</span></header><div id="c-addresses"></div></article>
+          <article class="card"><header class="card-h"><h2>Protocols</h2><span class="sub">what kind of traffic</span></header><div id="c-services"></div></article>
+          <article class="card"><header class="card-h"><h2>Programs</h2><span class="sub">which app on this computer</span></header><div id="c-procs"></div></article>
+          <article class="card"><header class="card-h"><h2>Interfaces</h2><span class="sub">which network connection</span></header><div id="c-ifaces"></div></article>
+          <article class="card"><header class="card-h"><h2>Transport</h2><span class="sub">TCP, UDP and others</span></header><div id="c-transports"></div></article>
         </div>
         <p class="foot">Statistics count captured traffic on recorded interfaces. When a VPN is on, the same data is counted once inside the tunnel and once on the physical interface; pick one interface above to avoid that. Program names are best effort.</p>
       </div>

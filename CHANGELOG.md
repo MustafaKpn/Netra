@@ -3,6 +3,30 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.2.0
+
+### Added
+
+- **`--update`:** downloads and installs the newest published version, after
+  verifying its checksum and asking first. **`--check-update`** only reports.
+  The app still never contacts the internet on its own.
+
+### Changed
+
+- **New look:** a quiet instrument-panel style. Boxes are flat panels with
+  hairline outlines and corner marks; buttons are square with small uppercase
+  labels; addresses, sizes and times use a monospace font. Works in both the
+  light and dark theme.
+- The top bar shows live counters for connections, addresses and new
+  addresses in this session.
+- The Pause button shows a pause or play mark.
+- Statistics and interface boxes are built as `<article>` elements with a
+  header (and footer for actions), and adapt to their own width.
+
+### Fixed
+
+- The details panel no longer dims the page behind it.
+
 ## 1.1.0
 
 ### Added

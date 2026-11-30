@@ -162,7 +162,7 @@ network-inspector --doctor
 Example of a healthy result:
 
 ```
-[info] Network Inspector 1.1.0, Python 3.12.3
+[info] Network Inspector 1.2.0, Python 3.12.3
 [ ok ] psutil 5.9.8 is installed
 [ ok ] dumpcap is installed and you may run it (/usr/bin/dumpcap): full capture works without a password
 [info] pkexec is available: the "Enable full capture" button can ask for your password
@@ -183,12 +183,37 @@ Then, in the app:
 
 ## 7. Update or remove
 
-**Update** to the newest version:
+**Update** to the newest version with one command:
+
+```sh
+network-inspector --update
+```
+
+What it does:
+
+1. Asks GitHub which published version is the newest.
+2. Stops if you already have it.
+3. Downloads the right file for how you installed (`.deb` or wheel) and
+   checks it against the checksum GitHub publishes.
+4. Shows the install command and asks before running it. The system package
+   needs your password.
+
+Only want to know if there is something new?
+
+```sh
+network-inspector --check-update
+```
+
+The app never checks on its own. These two commands are the only time it
+contacts the internet.
+
+If you run the app straight from a downloaded folder, update that folder
+instead:
 
 ```sh
 cd network-inspector
 git pull
-./install.sh              # or ./install.sh --user, whichever you used
+./install.sh              # only if you installed from this folder
 ```
 
 **Remove** the app:
@@ -213,6 +238,7 @@ rm -r ~/.local/share/network-inspector
 | `network-inspector: command not found` | `~/.local/bin` is not on your PATH (user install) | Log out and back in, or run `~/.local/bin/network-inspector` |
 | It opens in the browser, not in its own window | GTK/WebKit Python bindings are missing | `sudo apt install python3-gi gir1.2-webkit2-4.1` |
 | "Open Network Inspector from its launcher" page | you opened the address by hand without the private link | Start the app from the menu or with `network-inspector` |
+| `--update` says "No published release was found yet" | no version has been published on the Releases page | Update from the source folder with `git pull` |
 | `cannot start on port 8642` | another program uses that port | `network-inspector --port 0` picks a free one |
 | No program names | the connection ended too quickly, or it belongs to another user | Normal. Longer connections get names |
 | No names, only numbers | your browser uses encrypted DNS | Normal. The address, country and owner still show |

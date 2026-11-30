@@ -12,7 +12,7 @@ import { app, on, emit, countryName } from './state.js';
 import { api } from './api.js';
 import { setConnectionFilter, startConnections, stopConnections } from './connections.js';
 
-const ROW_HEIGHT = 34;       // must match --row-h in style.css
+const ROW_HEIGHT = 32;       // must match --row-h in style.css
 const MAX_ROWS = 10000;      // rows kept in the browser
 const OVERSCAN = 6;          // extra rows drawn above and below the window
 
