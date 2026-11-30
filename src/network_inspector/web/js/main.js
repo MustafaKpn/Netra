@@ -12,7 +12,7 @@ import { initAddresses, loadAddresses } from './addresses.js';
 import { initStats, loadStats } from './stats.js';
 import { initInterfaces, loadInterfaces } from './interfaces.js';
 import { initDrawer, closeDetails } from './drawer.js';
-import { initSettings } from './settings.js';
+import { initSettings, changeTextSize } from './settings.js';
 
 const VIEWS = { traffic: 'Traffic', addresses: 'Addresses', stats: 'Statistics', ifaces: 'Interfaces' };
 
@@ -117,6 +117,9 @@ function onShortcut(event) {
   if (event.key >= '1' && event.key <= String(views.length)) location.hash = views[event.key - 1];
   else if (event.key === '/') { event.preventDefault(); emit('focus-filter'); }
   else if (event.key === 'p' || event.key === 'P') togglePause();
+  else if (event.key === '+' || event.key === '=') changeTextSize(1);
+  else if (event.key === '-') changeTextSize(-1);
+  else if (event.key === '0') changeTextSize(0);
   else if (event.key === 'c' || event.key === 'C') { location.hash = 'traffic'; toggleMode(); }
 }
 

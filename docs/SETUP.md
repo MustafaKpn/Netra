@@ -162,7 +162,7 @@ network-inspector --doctor
 Example of a healthy result:
 
 ```
-[info] Network Inspector 1.2.1, Python 3.12.3
+[info] Network Inspector 1.3.0, Python 3.12.3
 [ ok ] psutil 5.9.8 is installed
 [ ok ] dumpcap is installed and you may run it (/usr/bin/dumpcap): full capture works without a password
 [info] pkexec is available: the "Enable full capture" button can ask for your password
@@ -233,6 +233,7 @@ rm -r ~/.local/share/network-inspector
 
 | What you see | Why | Fix |
 |---|---|---|
+| Text is too small or too large | the default size does not suit your screen | Press `+` or `-`, or use **Settings → Text size** |
 | The pill says **Limited mode** | no permission to read packets | Do [step 5](#5-turn-on-full-capture), or run `network-inspector --doctor` |
 | Still limited after joining the `wireshark` group | group changes need a new login | Log out and back in (or reboot). Check with `groups` |
 | `network-inspector: command not found` | `~/.local/bin` is not on your PATH (user install) | Log out and back in, or run `~/.local/bin/network-inspector` |

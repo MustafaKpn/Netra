@@ -5,6 +5,7 @@
 
 import { $, $$, esc, showTip, hideTip, debounce } from './dom.js';
 import { fmtBytes, fmtNum } from './format.js';
+import { app } from './state.js';
 
 const drawn = new Map();   // chart element id -> { points, options }, for redraws
 
@@ -31,7 +32,8 @@ export function lineChart(id, points, options) {
   if (!width || !height) return;                 // not visible yet
   if (!points.length) { el.innerHTML = '<div class="none">No data in this period yet.</div>'; return; }
 
-  const margin = { left: 62, right: 14, top: 10, bottom: 22 };
+  const u = app.unit;                      // grows with the text size
+  const margin = { left: 62 * u, right: 14 * u, top: 10 * u, bottom: 22 * u };
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
   const max = Math.max(1, ...points.map((p) => Math.max(p.a, p.b)));
@@ -43,13 +45,13 @@ export function lineChart(id, points, options) {
   let axes = '';
   for (let v = 0; v <= top + 0.5; v += step) {
     axes += `<line class="${v ? 'grid' : 'base'}" x1="${margin.left}" x2="${width - margin.right}" y1="${y(v)}" y2="${y(v)}"/>`
-      + `<text x="${margin.left - 8}" y="${y(v) + 4}" text-anchor="end">${esc(options.fmtY(v))}</text>`;
+      + `<text x="${margin.left - 8 * u}" y="${y(v) + 4 * u}" text-anchor="end">${esc(options.fmtY(v))}</text>`;
   }
-  const labels = Math.max(2, Math.min(7, Math.floor(plotW / 110)));
+  const labels = Math.max(2, Math.min(7, Math.floor(plotW / (110 * u))));
   for (let k = 0; k <= labels; k++) {
     const i = Math.round((k / labels) * (points.length - 1));
     const anchor = k === 0 ? 'start' : k === labels ? 'end' : 'middle';
-    axes += `<text x="${x(i)}" y="${height - 5}" text-anchor="${anchor}">${esc(options.fmtX(points[i].t))}</text>`;
+    axes += `<text x="${x(i)}" y="${height - 5 * u}" text-anchor="${anchor}">${esc(options.fmtX(points[i].t))}</text>`;
   }
   const line = (key) => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
   const area = (key) => `${line(key)}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;

@@ -10,6 +10,7 @@
 //   emit('data-cleared')         saved data was deleted
 //   emit('marks-changed')        a label or watchlist flag changed
 //   emit('tick', data)           the once-a-second update from the server
+//   emit('text-size-changed')    the user picked another text size
 
 /** Values every module may read. Filled in by main.js at start-up. */
 export const app = {
@@ -22,6 +23,7 @@ export const app = {
   started: 0,          // when this session began (Unix seconds)
   rates: [],           // [second, bytes in, bytes out, packets] for the last 5 min
   interfaces: [],      // interface names seen so far
+  unit: 1,             // pixels per design unit (grows with the text size)
 };
 
 const listeners = new Map();

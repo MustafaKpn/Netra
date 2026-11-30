@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- "light dark" = follow the system. theme-init.js pins a saved choice before first paint. -->
+<!-- Let the operating system's text-size setting scale the page too. -->
+<meta name="text-scale" content="scale">
+<!-- "light dark" = follow the system. theme-init.js applies the saved theme and
+     text size before first paint. -->
 <meta name="color-scheme" content="light dark">
 <script src="theme-init.js"></script>
 <title>Network Inspector</title>
@@ -238,6 +241,18 @@
         <label><input type="radio" name="theme" value="dark"> Dark</label>
       </fieldset>
 
+      <fieldset class="theme" id="set-text-size">
+        <legend>Text size</legend>
+        <div class="seg" role="group" aria-label="Text size">
+          <button type="button" data-scale="0.875" aria-pressed="false">Small</button>
+          <button type="button" data-scale="1" aria-pressed="true">Normal</button>
+          <button type="button" data-scale="1.125" aria-pressed="false">Large</button>
+          <button type="button" data-scale="1.25" aria-pressed="false">Larger</button>
+          <button type="button" data-scale="1.5" aria-pressed="false">Largest</button>
+        </div>
+        <span class="muted">or press <kbd>+</kbd> and <kbd>-</kbd> anywhere (<kbd>0</kbd> resets)</span>
+      </fieldset>
+
       <h2>Saved data</h2>
       <p class="muted">Addresses, call history and statistics are stored only on this computer:<br><code id="set-path"></code><br>Packet contents are never saved.</p>
       <label class="row">Keep call history and statistics for
@@ -253,6 +268,7 @@
       <dl class="keys">
         <dt><kbd>/</kbd></dt><dd>Jump to the filter box</dd>
         <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Traffic, Addresses, Statistics, Interfaces</dd>
+        <dt><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></dt><dd>Bigger text, smaller text, normal size</dd>
         <dt><kbd>P</kbd></dt><dd>Pause or resume recording</dd>
         <dt><kbd>C</kbd></dt><dd>Switch between packets and connections</dd>
         <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd></dt><dd>Select a packet and open its details</dd>

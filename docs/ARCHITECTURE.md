@@ -142,14 +142,15 @@ dependencies: edit a file and reload.
 | File | Job |
 |---|---|
 | `index.html` | All markup: four screens, the details panel, the settings dialog. |
-| `style.css` | All styles. Section 1 holds every colour as a `light-dark()` token. |
-| `theme-init.js` | Applies a saved Light/Dark choice before first paint. |
+| `style.css` | All styles. Section 1 holds every colour as a `light-dark()` token, and `--u`, the unit every size is written in. |
+| `theme-init.js` | Applies the saved theme and text size before first paint. |
 | `js/main.js` | Start-up, navigation, live stream, keyboard shortcuts. |
 | `js/state.js` | Shared values and the message bus. |
 | `js/api.js` | `api(path, body)`: one function for talking to the server. |
 | `js/dom.js` | Page helpers: `esc()`, flags, tooltip, toast, table row syncing. |
 | `js/format.js` | Numbers and times as text. Pure, unit-tested. |
 | `js/filter.js` | The filter language. Pure, unit-tested. |
+| `js/textsize.js` | The text-size steps and their arithmetic. Pure, unit-tested. |
 | `js/charts.js` | Line chart, bar list and sparkline, drawn as SVG/HTML. |
 | `js/traffic.js` | Traffic screen: filter bar and the virtual packet list. |
 | `js/connections.js` | Connections view. |
@@ -179,6 +180,10 @@ The message names are listed at the top of `js/state.js`.
   as `<meta name="color-scheme">`; CSS follows it with `light-dark()`.
 - **Native elements first.** `<dialog>` for settings (modal) and details
   (non-modal popover), links for navigation, buttons inside sortable headers.
+- **Every size scales.** Lengths are written as `calc(N * var(--u))`, where
+  `--u` is one pixel at the default text size. Changing the text size (or the
+  browser's font size) scales the whole interface. Scripts that measure
+  things use `app.unit` for the same factor.
 - **Colour is never the only signal.** The current section has a bar, pressed
   buttons an underline, received/sent a legend and arrows.
 - **Only draw what is visible.** The packet list renders about forty rows no
@@ -194,7 +199,7 @@ make test
 |---|---|
 | `tests/test_core.py` | decoding (including corrupt input), geo lookups, engine accounting, pcap parsing, the privileged helper's output |
 | `tests/test_features.py` | labels, watchlist, new-address detection, database upgrade, demo mode, the HTTP API and its access rules |
-| `tests/js/*.test.mjs` | the filter language and number/time formatting |
+| `tests/js/*.test.mjs` | the filter language, number/time formatting, and text-size steps |
 
 All test data is synthetic.
 

@@ -12,7 +12,8 @@ import { app, on, emit, countryName } from './state.js';
 import { api } from './api.js';
 import { setConnectionFilter, startConnections, stopConnections } from './connections.js';
 
-const ROW_HEIGHT = 32;       // must match --row-h in style.css
+const ROW_UNITS = 32;        // must match --row-h in style.css
+let ROW_HEIGHT = ROW_UNITS;   // in pixels; grows with the text size
 const MAX_ROWS = 10000;      // rows kept in the browser
 const OVERSCAN = 6;          // extra rows drawn above and below the window
 
@@ -252,6 +253,13 @@ export function initTraffic() {
   });
   on('details-closed', () => { state.selected = 0; queueDraw(); });
   on('data-cleared', clearRows);
+  on('text-size-changed', () => {
+    // keep the same row at the top while every row changes height
+    const topRow = list.scrollTop / ROW_HEIGHT;
+    ROW_HEIGHT = ROW_UNITS * app.unit;
+    if (!state.follow) state.scrollTo = topRow * ROW_HEIGHT;
+    draw();
+  });
   on('interface-seen', (name) => {
     for (const id of ['#f-if', '#s-if']) {
       if (!$$('option', $(id)).some((o) => o.value === name)) addOption($(id), name, name);

@@ -100,7 +100,10 @@ Click any row for details. The details panel has one-click filters for that
 address, program, protocol or country.
 
 Keyboard: `/` filter, `1`–`4` screens, `P` pause, `C` packets/connections,
-`↑` `↓` `Enter` select and open, `Esc` close.
+`↑` `↓` `Enter` select and open, `Esc` close, `+` `-` `0` text size.
+
+**Text too small?** Press `+` to make everything bigger, or pick a size
+under **Settings → Text size**. The choice is remembered.
 
 ## Privacy and safety
 

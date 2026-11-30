@@ -3,6 +3,23 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.3.0
+
+### Added
+
+- **Text size.** Choose Small, Normal, Large, Larger or Largest under
+  Settings, or press `+` and `-` anywhere (`0` returns to Normal). The whole
+  interface grows with the text, including rows, buttons and charts, and the
+  choice is remembered.
+- The interface also follows your browser's and operating system's own
+  text-size setting.
+
+### Changed
+
+- When the packet list runs out of room (a small window or large text) it
+  drops its least important columns first: Interface, then Program, then
+  Details. Clicking a row still shows everything.
+
 ## 1.2.1
 
 ### Fixed

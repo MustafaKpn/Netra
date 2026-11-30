@@ -1,9 +1,13 @@
 // Runs before the page paints (it is a plain, blocking script on purpose) so a
-// saved Light/Dark choice never flashes the wrong colours. Everything else
-// about themes lives in js/settings.js.
+// saved theme or text size never flashes the wrong look. The controls for
+// both live in js/settings.js; the text-size rules are in js/textsize.js.
 try {
-  const saved = localStorage.getItem('color-scheme');
-  if (saved === 'light' || saved === 'dark') {
-    document.querySelector('meta[name="color-scheme"]').content = saved;
+  const scheme = localStorage.getItem('color-scheme');
+  if (scheme === 'light' || scheme === 'dark') {
+    document.querySelector('meta[name="color-scheme"]').content = scheme;
   }
-} catch { /* storage blocked: keep following the system */ }
+  const scale = Number(localStorage.getItem('text-scale'));
+  if (scale >= 0.5 && scale <= 2) {
+    document.documentElement.style.setProperty('--text-scale', String(scale));
+  }
+} catch { /* storage blocked: keep the defaults */ }
