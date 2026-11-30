@@ -448,9 +448,11 @@ button.bar-row:hover { background: var(--hover); }
 .foot { color: var(--ink-3); font-size: 12px; margin-top: 14px; max-width: 900px; }
 
 /* ------------------------------------------------------------ 8. interfaces */
-.if-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.if-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 .if-card {
-  padding: 0 16px 12px; display: grid; gap: 10px; align-content: start;
+  /* minmax(0, 1fr): content must fit the card, never widen it */
+  padding: 0 16px 12px; display: grid; grid-template-columns: minmax(0, 1fr);
+  gap: 10px; align-content: start;
   &.down { opacity: 0.6; }
   &.down::before, &.down::after { border-color: var(--axis); }
 }
@@ -460,7 +462,7 @@ button.bar-row:hover { background: var(--hover); }
   & h2 { font: 600 13px var(--mono); margin-right: 4px; }
 }
 .if-rates {
-  display: flex; gap: 20px; font: 500 17px var(--mono); font-variant-numeric: tabular-nums;
+  display: flex; flex-wrap: wrap; gap: 4px 20px; font: 500 17px var(--mono); font-variant-numeric: tabular-nums;
   & span { display: inline-flex; align-items: center; gap: 6px; }
 }
 .spark { height: 44px; border-bottom: 1px solid var(--line); }
@@ -470,7 +472,11 @@ button.bar-row:hover { background: var(--hover); }
   & dt { color: var(--ink-3); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; padding-top: 2px; }
   & dd { min-width: 0; overflow-wrap: anywhere; }
 }
-.if-foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.if-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  border-top: 1px solid var(--line); padding-top: 10px;
+  & .check { white-space: normal; }
+}
 
 /* ------------------------------------------------------------ 9. overlays */
 dialog {
@@ -488,7 +494,7 @@ dialog header {
 dialog:modal { overscroll-behavior: contain; }
 /* only the modal dims the page; the details panel leaves it usable */
 dialog:modal::backdrop { background: rgb(0 0 0 / 0.5); overflow: hidden; overscroll-behavior: contain; }
-.dlg-body { padding: 16px 18px 20px; display: grid; gap: 10px; }
+.dlg-body { padding: 16px 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 /* section labels run into a hairline: LABEL ───────── */
 .dlg-body h2, .dlg-body legend, .d-sec h3 {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 0;

@@ -6,12 +6,18 @@ import { sparkline } from './charts.js';
 import { app, on, emit } from './state.js';
 import { api } from './api.js';
 
+/** 866 -> "866 Mbit/s", 10000 -> "10 Gbit/s". The system reports Mbit/s. */
+function linkSpeed(mbit) {
+  if (!mbit) return '';
+  return mbit >= 1000 ? `${+(mbit / 1000).toFixed(1)} Gbit/s` : `${mbit} Mbit/s`;
+}
+
 function cardHtml(i, recorded) {
   const facts = kv([
     ['IPv4', esc(i.ipv4.join(', '))],
     ['IPv6', esc(i.ipv6.join(', '))],
     ['Hardware ID', i.mac ? `<span class="mono">${esc(i.mac)}</span>` : ''],
-    ['Link speed', i.speed ? `${fmtNum(i.speed)} Mbit/s` : ''],
+    ['Link speed', linkSpeed(i.speed)],
     ['Max packet', i.mtu ? `${i.mtu.toLocaleString('en-US')} bytes` : ''],
     ['Since boot', `${fmtBytes(i.rx_bytes)} received · ${fmtBytes(i.tx_bytes)} sent`],
     ['Problems', i.errors + i.drops ? `${fmtNum(i.errors)} errors · ${fmtNum(i.drops)} dropped` : ''],
@@ -26,7 +32,7 @@ function cardHtml(i, recorded) {
     <div class="spark" title="Last minute">${sparkline(i.history)}</div>
     ${facts}
     <footer class="if-foot">
-      <label class="check"><input type="checkbox" data-record="${esc(i.name)}" ${recorded ? 'checked' : ''}> Record traffic on this interface</label>
+      <label class="check"><input type="checkbox" data-record="${esc(i.name)}" ${recorded ? 'checked' : ''}> Record this interface</label>
       <div class="fill"></div>
       <button type="button" class="btn small" data-show="${esc(i.name)}">Show traffic</button>
     </footer></article>`;

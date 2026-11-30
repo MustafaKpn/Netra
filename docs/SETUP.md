@@ -243,7 +243,7 @@ rm -r ~/.local/share/network-inspector
 | No program names | the connection ended too quickly, or it belongs to another user | Normal. Longer connections get names |
 | No names, only numbers | your browser uses encrypted DNS | Normal. The address, country and owner still show |
 | Totals look doubled | a VPN is on, so traffic is seen inside and outside the tunnel | Untick one interface on the **Interfaces** screen |
-| Nothing on the `lo` interface | loopback is not recorded by default | Tick **Record traffic on this interface** on the `lo` card |
+| Nothing on the `lo` interface | loopback is not recorded by default | Tick **Record this interface** on the `lo` card |
 | The list says "packets were not listed" | a very busy network; the list shows a sample | Normal. Statistics still count everything |
 
 Still stuck? Open an issue at

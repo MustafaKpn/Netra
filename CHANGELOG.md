@@ -26,6 +26,9 @@ All notable changes are listed here. Versions follow
 ### Fixed
 
 - The details panel no longer dims the page behind it.
+- Interface cards no longer overflow at window widths where they are at
+  their narrowest.
+- Link speeds of 1000 Mbit/s and above are shown in Gbit/s.
 
 ## 1.1.0
 
