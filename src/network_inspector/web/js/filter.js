@@ -7,7 +7,8 @@
 //   proto:dns         protocol (DNS, HTTPS...) or transport (tcp, udp)
 //   ip:192.168.       address contains
 //   host: proc: iface: dir: info: label:
-//   is:new  is:watched
+//   is:new  is:watched  is:lab
+//   lab:3             practice traffic from lesson run number 3
 //   -proto:dns        a leading minus excludes
 //
 // Terms are combined with AND.
@@ -24,6 +25,7 @@ export const KEYS = {
   dir: 'dir', direction: 'dir',
   info: 'info',
   label: 'label',
+  lab: 'lab',
   is: 'is',
 };
 
@@ -63,9 +65,11 @@ export function termMatches(term, row, countryName = (cc) => cc) {
     case 'dir': return row.dir === (DIRECTIONS[v] || v);
     case 'info': return lower(row.info).includes(v);
     case 'label': return lower(row.label).includes(v);
+    case 'lab': return String(row.lab || '') === v;
     case 'is':
       if (v === 'new') return Boolean(row.new);
       if (v === 'watched') return Boolean(row.watched);
+      if (v === 'lab') return Boolean(row.lab);
       if (v === 'labeled' || v === 'labelled') return Boolean(row.label);
       return false;
     default: {

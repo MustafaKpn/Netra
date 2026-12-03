@@ -1,0 +1,108 @@
+{
+  "modules": [
+    {
+      "title": "Start here",
+      "about": "How the lessons work, and what you are allowed to look at.",
+      "lessons": [
+        {"id": "your-lab", "title": "Your lab", "minutes": 10, "ready": true},
+        {"id": "rules-of-the-road", "title": "Rules of the road", "minutes": 8, "ready": true}
+      ]
+    },
+    {
+      "title": "The big picture",
+      "about": "Packets, layers, addresses, and how to read the bytes of a packet.",
+      "lessons": [
+        {"id": "what-a-network-is", "title": "What a network is", "minutes": 10, "ready": true},
+        {"id": "layers", "title": "Layers", "minutes": 12, "ready": true},
+        {"id": "three-kinds-of-address", "title": "Three kinds of address", "minutes": 12, "ready": true},
+        {"id": "reading-a-packet", "title": "Reading a packet", "minutes": 15, "ready": true}
+      ]
+    },
+    {
+      "title": "Applications: the part you use",
+      "about": "Looking up names (DNS), the web (HTTP), and how programs share one computer.",
+      "lessons": [
+        {"id": "dns", "title": "DNS: the phone book", "minutes": 12},
+        {"id": "dns-in-depth", "title": "DNS in depth", "minutes": 15},
+        {"id": "http", "title": "HTTP: how the web talks", "minutes": 12},
+        {"id": "programs-and-ports", "title": "Programs and ports", "minutes": 12},
+        {"id": "everyday-protocols", "title": "Other everyday protocols", "minutes": 10}
+      ]
+    },
+    {
+      "title": "Transport: getting data there",
+      "about": "UDP and TCP: opening a connection, keeping count, and recovering from loss.",
+      "lessons": [
+        {"id": "udp", "title": "UDP: send and hope", "minutes": 10},
+        {"id": "tcp-open-close", "title": "TCP opens and closes", "minutes": 12},
+        {"id": "tcp-keeps-count", "title": "TCP keeps count", "minutes": 15},
+        {"id": "lost-packets", "title": "When packets get lost", "minutes": 12},
+        {"id": "flow-control", "title": "Flow control", "minutes": 10},
+        {"id": "congestion-control", "title": "Congestion control", "minutes": 15}
+      ]
+    },
+    {
+      "title": "The network layer: finding the way",
+      "about": "IP addresses, subnets, routing, ping, and how your laptop gets its address.",
+      "lessons": [
+        {"id": "ip-header", "title": "The IP header", "minutes": 12},
+        {"id": "subnets", "title": "Subnets and masks", "minutes": 15},
+        {"id": "routing", "title": "Routing", "minutes": 12},
+        {"id": "icmp-ping-traceroute", "title": "ICMP, ping and traceroute", "minutes": 15},
+        {"id": "nat", "title": "Private addresses and NAT", "minutes": 12},
+        {"id": "dhcp", "title": "DHCP", "minutes": 10},
+        {"id": "ipv6", "title": "IPv6", "minutes": 15},
+        {"id": "packet-size-limits", "title": "Packet size limits", "minutes": 12}
+      ]
+    },
+    {
+      "title": "The link layer: the last hop",
+      "about": "Hardware addresses, finding your neighbours, switches and WiFi.",
+      "lessons": [
+        {"id": "ethernet", "title": "Ethernet and hardware addresses", "minutes": 12},
+        {"id": "arp", "title": "ARP and neighbour discovery", "minutes": 12},
+        {"id": "switches", "title": "Switches and broadcast", "minutes": 10},
+        {"id": "wifi", "title": "WiFi", "minutes": 12}
+      ]
+    },
+    {
+      "title": "Security and privacy",
+      "about": "Encryption (TLS), certificates, what still leaks, and what is open on your machine.",
+      "lessons": [
+        {"id": "tls-handshake", "title": "TLS: the handshake", "minutes": 15},
+        {"id": "certificates", "title": "Certificates", "minutes": 12},
+        {"id": "what-leaks", "title": "What encryption hides and what leaks", "minutes": 12},
+        {"id": "private-dns", "title": "Private DNS", "minutes": 10},
+        {"id": "ports-and-firewalls", "title": "Ports, scanning and firewalls", "minutes": 15}
+      ]
+    },
+    {
+      "title": "The modern internet",
+      "about": "HTTP/2, QUIC, who owns the networks, and why one name answers from many places.",
+      "lessons": [
+        {"id": "http2", "title": "HTTP/2", "minutes": 12},
+        {"id": "quic", "title": "QUIC and HTTP/3", "minutes": 15},
+        {"id": "who-owns-the-internet", "title": "Who owns the internet", "minutes": 12},
+        {"id": "cdns", "title": "CDNs and anycast", "minutes": 12}
+      ]
+    },
+    {
+      "title": "Troubleshooting",
+      "about": "A method for finding out why the internet is broken, or slow.",
+      "lessons": [
+        {"id": "is-it-dns", "title": "\"Is it DNS?\"", "minutes": 15},
+        {"id": "slow-is-not-broken", "title": "Slow is not broken", "minutes": 12},
+        {"id": "capstone", "title": "Capstone: one page load, every packet", "minutes": 20}
+      ]
+    },
+    {
+      "title": "Build it yourself",
+      "about": "Write small network programs and watch them in the app.",
+      "lessons": [
+        {"id": "first-socket", "title": "Your first socket", "minutes": 20},
+        {"id": "decode-by-hand", "title": "Decode a packet by hand", "minutes": 20},
+        {"id": "dns-by-hand", "title": "Write a DNS query by hand", "minutes": 20}
+      ]
+    }
+  ]
+}

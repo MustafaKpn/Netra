@@ -28,6 +28,7 @@
     <symbol id="i-loop" viewBox="0 0 16 16"><path d="M3 6h9.5M10 3.2 12.8 6 10 8.8M13 10H3.5M6 7.2 3.2 10 6 12.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-traffic" viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-book" viewBox="0 0 20 20"><path d="M4 3.5h9.5A2.5 2.5 0 0 1 16 6v10.5H6.5A2.5 2.5 0 0 1 4 14z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7.5h5M7.5 10.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-learn" viewBox="0 0 20 20"><path d="M2.5 8 10 4.5 17.5 8 10 11.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.5 9.8v3.4c1.2 1.3 2.7 1.9 4.5 1.9s3.3-.6 4.5-1.9V9.8M17.5 8v4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-chart" viewBox="0 0 20 20"><path d="M3.5 16.5v-6M8 16.5v-12M12.5 16.5V8M17 16.5v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-plug" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 13v3.5M10 13v3.5M13.5 13v3.5M6.5 7.5v2M10 7.5v2M13.5 7.5v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
     <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
@@ -46,6 +47,7 @@
     <a class="nav" href="#addresses"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Addresses</span><b class="count" id="nav-addr"></b></a>
     <a class="nav" href="#stats"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>Statistics</span></a>
     <a class="nav" href="#ifaces"><svg aria-hidden="true"><use href="#i-plug"/></svg><span>Interfaces</span></a>
+    <a class="nav" href="#learn"><svg aria-hidden="true"><use href="#i-learn"/></svg><span>Learn</span></a>
     <div class="fill"></div>
     <div class="side-live" title="Traffic captured right now, all recorded interfaces">
       <div><svg class="ic-in" aria-hidden="true"><use href="#i-down"/></svg><span id="rate-in">0 B/s</span><span class="sr-only">received</span></div>
@@ -71,6 +73,13 @@
       <svg aria-hidden="true"><use href="#i-warn"/></svg>
       <div><b>Limited mode.</b> <span id="banner-text"></span></div>
       <button type="button" class="btn primary" id="btn-elevate">Enable full capture</button>
+    </div>
+
+    <!-- Shown on other screens while a lesson's practical is under way. -->
+    <div class="lesson-bar" id="lesson-bar" hidden>
+      <svg aria-hidden="true"><use href="#i-learn"/></svg>
+      <div id="lesson-bar-text"></div>
+      <button type="button" class="btn small" id="lesson-bar-back">Back to lesson</button>
     </div>
 
     <!-- ============================== TRAFFIC ============================== -->
@@ -221,6 +230,14 @@
     <section class="view" id="view-ifaces" aria-labelledby="title" hidden>
       <div class="scroll pad"><div class="if-grid" id="if-grid"></div></div>
     </section>
+
+    <!-- ============================== LEARN ============================== -->
+    <section class="view" id="view-learn" aria-labelledby="title" hidden>
+      <div class="learn">
+        <nav class="learn-toc" id="learn-toc" aria-label="Lessons"></nav>
+        <article class="lesson" id="learn-page" tabindex="-1"></article>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -267,7 +284,7 @@
       <h2>Keyboard shortcuts</h2>
       <dl class="keys">
         <dt><kbd>/</kbd></dt><dd>Jump to the filter box</dd>
-        <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Traffic, Addresses, Statistics, Interfaces</dd>
+        <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Traffic, Addresses, Statistics, Interfaces, Learn</dd>
         <dt><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></dt><dd>Bigger text, smaller text, normal size</dd>
         <dt><kbd>P</kbd></dt><dd>Pause or resume recording</dd>
         <dt><kbd>C</kbd></dt><dd>Switch between packets and connections</dd>

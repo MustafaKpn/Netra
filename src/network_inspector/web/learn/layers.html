@@ -1,0 +1,81 @@
+<p class="lead">A packet is an envelope inside an envelope inside an envelope: each <dfn>layer</dfn> does one job and carries the next one inside it.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 290" role="img" aria-labelledby="dg-layers-t dg-layers-d">
+    <title id="dg-layers-t">The four layers of a web request</title>
+    <desc id="dg-layers-d">Four nested boxes. Outermost: link layer, reaches the next device. Inside it: IP, reaches the right computer. Inside it: TCP, reaches the right program reliably. Innermost: HTTP, the message itself.</desc>
+    <rect class="dg-soft" x="14" y="14" width="692" height="262"/>
+    <text class="dg-t" x="30" y="40">Link</text>
+    <text class="dg-s" x="80" y="40">job: reach the next device (one hop)</text>
+    <text class="dg-s" x="690" y="40" text-anchor="end">Ethernet, WiFi</text>
+
+    <rect class="dg-box" x="44" y="56" width="632" height="204"/>
+    <text class="dg-t" x="60" y="82">IP</text>
+    <text class="dg-s" x="96" y="82">job: reach the right computer, across many networks</text>
+    <text class="dg-s" x="660" y="82" text-anchor="end">IPv4, IPv6</text>
+
+    <rect class="dg-fill-in" x="74" y="98" width="572" height="146"/>
+    <text class="dg-t" x="90" y="124">TCP</text>
+    <text class="dg-s" x="134" y="124">job: reach the right program, in order, nothing lost</text>
+    <text class="dg-s" x="630" y="124" text-anchor="end">TCP, UDP</text>
+
+    <rect class="dg-hi" x="104" y="140" width="512" height="88"/>
+    <text class="dg-t" x="120" y="166">HTTP</text>
+    <text class="dg-s" x="170" y="166">job: say what the program wants</text>
+    <text class="dg-m" x="120" y="200">GET / HTTP/1.1   Host: lab.example</text>
+  </svg>
+  <figcaption>Each layer adds its own <dfn>header</dfn> (a label at the front) and treats everything inside as cargo it does not need to understand.</figcaption>
+</figure>
+
+<h3>How it works: sending</h3>
+<ol class="steps">
+  <li><b>The program writes a message.</b> Here: “GET /”, which means “give me the front page”. This is the <b>application layer</b>.</li>
+  <li><b>TCP wraps it.</b> It adds <dfn>port</dfn> numbers (which program) and counters to detect loss. This is the <b>transport layer</b>.</li>
+  <li><b>IP wraps that.</b> It adds the two <dfn>IP addresses</dfn>: which computer it is from, which computer it is for. This is the <b>network layer</b>.</li>
+  <li><b>The link layer wraps that.</b> It adds the hardware address of the next device, usually your router.</li>
+  <li><b>The bits go out</b> over the cable or the air.</li>
+</ol>
+
+<h3>How it works: on the way, and arriving</h3>
+<ol class="steps">
+  <li><b>Each router opens only the outer two envelopes.</b> It reads the IP address, picks the next hop, and writes a new link envelope.</li>
+  <li><b>The server opens all of them</b>, outermost first, and hands the message to the right program.</li>
+</ol>
+
+<h3>Why bother with layers?</h3>
+<ul>
+  <li><b>Swap one, keep the rest.</b> Move from cable to WiFi: only the link layer changes. The web page does not care.</li>
+  <li><b>Each layer can be learned on its own.</b> That is how this course is organised: modules 2 to 5 take one layer each.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical: open the envelopes</h3>
+  <ol>
+    <li>Play the web visit again.
+      <p><button type="button" class="btn primary" data-do="scenario:web-visit">Play “web visit” (12 packets)</button></p></li>
+    <li>Click the row whose Details say <code>GET /</code>.</li>
+    <li>In the panel, find <b>Inside this packet</b>. Count the boxes: <b>Link, IPv4, TCP, HTTP</b>. Four layers, outermost first.</li>
+    <li>Press <b>Source address</b> in the IPv4 box. Four bytes light up below. That is the whole address.</li>
+    <li>Press <b>Request line</b> in the HTTP box. On the right of the bytes you can read the words <code>GET / HTTP/1.1</code>.</li>
+  </ol>
+  <p class="task" data-task="open-get" data-match='{"lab": true, "info": "GET /"}'
+     data-prompt="Click the row whose Details say GET /."
+     data-hint="read the Details column and look for GET /">Open the packet that carries the request <code>GET /</code>.</p>
+  <ol start="6">
+    <li>Now click the row whose Details say <code>[SYN]</code>. It is the third row.</li>
+    <li>Count the boxes again. There are only <b>three</b>. This packet has no message inside: it only sets up the connection.</li>
+  </ol>
+  <p class="task" data-task="open-syn" data-match='{"lab": true, "info": "[SYN]"}'
+     data-prompt="Click the row whose Details say exactly [SYN]."
+     data-hint="the Details must say [SYN] alone, not [SYN, ACK]">Open the packet whose Details say exactly <code>[SYN]</code>.</p>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>Which layer knows which <b>program</b> a packet is for?</summary>
+  <p>The transport layer (TCP or UDP), through the port number.</p></details>
+<details class="quiz"><summary>Which envelope does a router replace at every hop?</summary>
+  <p>The link envelope. It is only valid for one hop. The IP envelope stays the same for the whole trip.</p></details>
+<details class="quiz"><summary>You switch from WiFi to a cable while a download runs. Which layer changes?</summary>
+  <p>Only the link layer. IP, TCP and the application keep working the same way.</p></details>
+<details class="quiz"><summary>The Link box in the app has no bytes to light up. Why?</summary>
+  <p>Linux gives the app a summary of the link layer, not its raw bytes. The bytes shown start at the IP layer.</p></details>

@@ -64,6 +64,8 @@ One sentence each:
 | `geo.py` | Offline IP → country and IP → network owner lookups. |
 | `server.py` | Local web server: static files, JSON API, live event stream. |
 | `demo.py` | Demo mode: fake interfaces and a generator of realistic sample packets. |
+| `dissect.py` | Takes one packet apart layer by layer, with a note and byte positions for every field. Runs only when a packet is opened. Never raises on bad input. |
+| `scenarios.py` | Lesson scenarios: short scripted practice traffic with correct checksums and sequence numbers, fed to the engine as `lab` packets. |
 | `doctor.py` | `--doctor`: checks the setup and prints fixes. |
 | `updater.py` | `--update` / `--check-update`: the only code that contacts the internet, and only on request. |
 
@@ -121,7 +123,7 @@ All under `http://127.0.0.1:<port>`, all requiring the session cookie.
 | `GET /api/state` | everything needed at start-up |
 | `GET /api/stream` | server-sent events: `packets` batches and a one-second `tick` |
 | `GET /api/flows` | current connections |
-| `GET /api/packet?id=` | one row plus the first bytes of the packet |
+| `GET /api/packet?id=` | one row, the first bytes of the packet, and its `layers` (from `dissect.py`) |
 | `GET /api/addresses?q=&scope=&country=&sort=&order=&limit=` | a page of the address book |
 | `GET /api/address?ip=` | one address with its call log |
 | `GET /api/stats?range=&iface=` | totals and chart data |
@@ -132,6 +134,8 @@ All under `http://127.0.0.1:<port>`, all requiring the session cookie.
 | `POST /api/clear` | `{what: live \| saved}` |
 | `POST /api/export` | writes CSV/JSON to the Downloads folder |
 | `POST /api/resolve` | reverse DNS lookup for one address |
+| `POST /api/scenario` | `{name}`: plays a lesson scenario, returns its run number |
+| `POST /api/learn` | `{lesson, done}` or `{task, done}`: remembers course progress |
 | `POST /api/quit` | stops the app |
 
 ## The interface (`src/network_inspector/web/`)
@@ -159,6 +163,10 @@ dependencies: edit a file and reload.
 | `js/interfaces.js` | Interfaces screen. |
 | `js/drawer.js` | Details panel for a packet or an address. |
 | `js/settings.js` | Settings dialog and theme. |
+| `js/learn.js` | Learn screen: lesson list, lesson pages, practical buttons, tasks. |
+| `js/learncore.js` | Outline, button and task logic of the Learn screen. Pure, unit-tested. |
+| `learn/index.json` | The course outline: modules and lessons, in order. |
+| `learn/<id>.html` | One lesson each. |
 
 ### How screens talk to each other
 
@@ -189,6 +197,35 @@ The message names are listed at the top of `js/state.js`.
 - **Only draw what is visible.** The packet list renders about forty rows no
   matter how many it holds.
 
+### Lessons
+
+A lesson is one HTML file in `web/learn/`, listed in `learn/index.json`
+(set `"ready": true` when the file exists). Lessons are part of the app, so
+their HTML is trusted, but they contain no scripts: behaviour comes from
+attributes that `js/learn.js` reads.
+
+Every lesson has the same five parts, and `tests/test_learn.py` checks them:
+
+| Part | Markup |
+|---|---|
+| The idea in one sentence | `<p class="lead">` |
+| A diagram | `<figure class="diagram">` holding an inline `<svg role="img">` with `<title>` and `<desc>`. Use the `dg-*` classes in `style.css` so it follows the theme. |
+| How it works | `<ol class="steps">`, one idea per step |
+| A practical | `<section class="practical">` with buttons and tasks |
+| Checks | at least three `<details class="quiz">` |
+
+- **Buttons** say what they do in `data-do`: `scenario:web-visit` plays
+  practice traffic and shows it, `filter:-is:lab` sets the Traffic filter,
+  `view:ifaces` switches screen.
+- **Tasks** are elements with `data-task="id"` and
+  `data-match='{"lab": true, "info": "[SYN]"}'`. A task is ticked off when
+  the learner opens a packet whose row matches. `data-prompt` is the short
+  instruction shown on other screens, `data-hint` is shown after a wrong
+  packet.
+- **Practice packets** carry `lab: <run number>` in their row. The engine
+  shows them in the live list and skips every accumulator, so they are
+  never saved or counted.
+
 ## Tests
 
 ```sh
@@ -199,7 +236,8 @@ make test
 |---|---|
 | `tests/test_core.py` | decoding (including corrupt input), geo lookups, engine accounting, pcap parsing, the privileged helper's output |
 | `tests/test_features.py` | labels, watchlist, new-address detection, database upgrade, demo mode, the HTTP API and its access rules |
-| `tests/js/*.test.mjs` | the filter language, number/time formatting, and text-size steps |
+| `tests/test_learn.py` | lesson scenarios, the packet anatomy, that every lesson file has all its parts and solvable tasks, the scenario and progress API |
+| `tests/js/*.test.mjs` | the filter language, number/time formatting, text-size steps, and lesson logic |
 
 All test data is synthetic.
 
@@ -214,3 +252,6 @@ All test data is synthetic.
 | add a capture method | `capture.py` |
 | refresh country/owner data | `tools/update_geodb.sh` |
 | refresh README screenshots | `make screenshots` |
+| write a lesson | `web/learn/` (see "Lessons" above) |
+| add practice traffic for a lesson | `scenarios.py` (`SCENARIOS`) |
+| explain another protocol's fields | `dissect.py` |

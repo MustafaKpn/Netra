@@ -13,14 +13,23 @@ import { initStats, loadStats } from './stats.js';
 import { initInterfaces, loadInterfaces } from './interfaces.js';
 import { initDrawer, closeDetails } from './drawer.js';
 import { initSettings, changeTextSize } from './settings.js';
+import { initLearn } from './learn.js';
 
-const VIEWS = { traffic: 'Traffic', addresses: 'Addresses', stats: 'Statistics', ifaces: 'Interfaces' };
+const VIEWS = {
+  traffic: 'Traffic', addresses: 'Addresses', stats: 'Statistics', ifaces: 'Interfaces',
+  learn: 'Learn',
+};
 
 // ---------------------------------------------------------------- screens
-/** Show one screen. The address bar's #name is the source of truth. */
-function showView(name) {
-  if (!VIEWS[name]) name = 'traffic';
+/**
+ * Show one screen. The address bar is the source of truth: #name, or
+ * #name/argument (for example #learn/layers opens that lesson).
+ */
+function showView(target) {
+  let [name, arg = ''] = String(target).split('/');
+  if (!VIEWS[name]) { name = 'traffic'; arg = ''; }
   app.view = name;
+  app.viewArg = decodeURIComponent(arg);
   for (const link of $$('a.nav')) {
     if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -141,6 +150,7 @@ async function start() {
   for (const i of info.interfaces) emit('interface-seen', i.name);
 
   on('show-view', (name) => { if (location.hash === `#${name}`) showView(name); else location.hash = name; });
+  initLearn(info);
   addEventListener('hashchange', viewFromHash);
   $('#btn-pause').addEventListener('click', togglePause);
   $('#btn-elevate').addEventListener('click', (event) => askForFullCapture(event.target));

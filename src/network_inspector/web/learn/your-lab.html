@@ -1,0 +1,61 @@
+<p class="lead">This app shows every <dfn>packet</dfn> (one small piece of data) your computer sends and receives, and these lessons use it as your lab.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 190" role="img" aria-labelledby="dg-lab-t dg-lab-d">
+    <title id="dg-lab-t">How every lesson works</title>
+    <desc id="dg-lab-d">Four steps in a loop: read one idea, play practice traffic, look at it in the Traffic screen, and check yourself.</desc>
+    <rect class="dg-hi" x="20" y="50" width="150" height="80"/>
+    <text class="dg-t" x="95" y="84" text-anchor="middle">1. Read</text>
+    <text class="dg-s" x="95" y="106" text-anchor="middle">one idea, one diagram</text>
+    <rect class="dg-box" x="200" y="50" width="150" height="80"/>
+    <text class="dg-t" x="275" y="84" text-anchor="middle">2. Play</text>
+    <text class="dg-s" x="275" y="106" text-anchor="middle">practice traffic</text>
+    <rect class="dg-box" x="380" y="50" width="150" height="80"/>
+    <text class="dg-t" x="455" y="84" text-anchor="middle">3. Look</text>
+    <text class="dg-s" x="455" y="106" text-anchor="middle">open the packets</text>
+    <rect class="dg-box" x="560" y="50" width="140" height="80"/>
+    <text class="dg-t" x="630" y="84" text-anchor="middle">4. Check</text>
+    <text class="dg-s" x="630" y="106" text-anchor="middle">tasks and questions</text>
+    <path class="dg-line" d="M170 90H194"/><path class="dg-head" d="M200 90l-9-5v10z"/>
+    <path class="dg-line" d="M350 90H374"/><path class="dg-head" d="M380 90l-9-5v10z"/>
+    <path class="dg-line" d="M530 90H554"/><path class="dg-head" d="M560 90l-9-5v10z"/>
+    <path class="dg-line dg-dash" d="M630 130V165H95V136"/><path class="dg-head" d="M95 130l-5 9h10z"/>
+    <text class="dg-s" x="362" y="182" text-anchor="middle">next lesson</text>
+    <text class="dg-s" x="275" y="38" text-anchor="middle">Learn tab</text>
+    <text class="dg-s" x="455" y="38" text-anchor="middle">Traffic tab</text>
+  </svg>
+  <figcaption>Every lesson follows the same four steps. Steps 2 and 3 happen in the app itself.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>The app watches your network.</b> The <b>Traffic</b> screen lists packets as they pass. Each row is one packet.</li>
+  <li><b>Real traffic is messy.</b> The packet a lesson talks about may not show up when you need it.</li>
+  <li><b>So lessons bring their own.</b> A button plays a short <dfn>scenario</dfn>: a few made-up packets, the same every time.</li>
+  <li><b>Practice packets are marked.</b> Their interface is called <code>lab</code>. They are never saved and never counted in Statistics.</li>
+  <li><b>Nothing leaves your computer.</b> Practice packets are built in memory. They are not sent to any network.</li>
+</ol>
+
+<section class="practical">
+  <h3>Practical: your first two packets</h3>
+  <ol>
+    <li>Press this button. It plays two practice packets and takes you to <b>Traffic</b>.
+      <p><button type="button" class="btn primary" data-do="scenario:hello-bytes">Play “hello” (2 packets)</button></p></li>
+    <li>Look at the filter box. It says <code>lab:1</code> (or a higher number). That hides everything except this run.</li>
+    <li>Find the two rows. One was <b>sent</b> by “your computer”, one was <b>received</b>.</li>
+    <li>Click the row that was sent. A panel opens on the right.</li>
+    <li>In the panel, find <b>Inside this packet</b>. Press any field and watch its bytes light up at the bottom.</li>
+    <li>Press <b>Back to lesson</b> at the top of the screen.</li>
+  </ol>
+  <p class="task" data-task="open-sent" data-match='{"lab": true, "dir": "out"}'
+     data-prompt="Click the row that was sent by this computer."
+     data-hint="look at the Direction column for the row that was sent">Open the practice packet that was <b>sent</b> by this computer.</p>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>Did the “hello” packets travel over your real network?</summary>
+  <p>No. Practice packets are built inside the app and shown in the list. Nothing was sent.</p></details>
+<details class="quiz"><summary>How do you get back to your real traffic?</summary>
+  <p>Press <b>Reset filters</b> on the Traffic screen. To hide practice packets, type <code>-is:lab</code> in the filter box.</p></details>
+<details class="quiz"><summary>Where do you see which lessons you have finished?</summary>
+  <p>In the lesson list on the left. A finished lesson has a tick. Press <b>Mark lesson as done</b> below when you are ready.</p></details>

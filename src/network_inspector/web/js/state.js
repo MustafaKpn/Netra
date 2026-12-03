@@ -11,10 +11,12 @@
 //   emit('marks-changed')        a label or watchlist flag changed
 //   emit('tick', data)           the once-a-second update from the server
 //   emit('text-size-changed')    the user picked another text size
+//   emit('packet-opened', row)   the details panel is showing this packet
 
 /** Values every module may read. Filled in by main.js at start-up. */
 export const app = {
   view: 'traffic',     // which screen is showing
+  viewArg: '',         // what follows the screen name in the address, e.g. a lesson id
   countries: {},       // "US" -> "United States of America"
   capture: {},         // capture mode as reported by the server
   settings: {},

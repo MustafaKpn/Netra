@@ -1,0 +1,90 @@
+<p class="lead">A packet is just a row of <dfn>bytes</dfn> (numbers from 0 to 255), and a header is an agreement about which bytes mean what.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 330" role="img" aria-labelledby="dg-bytes-t dg-bytes-d">
+    <title id="dg-bytes-t">The 20 bytes of an IPv4 header</title>
+    <desc id="dg-bytes-d">A grid, four bytes per row. The label at the right of each row is the position of its first byte. Row one: version and header length, service, total length. Row two: identification, flags and fragment offset. Row three: hop limit, protocol, checksum. Row four: source address. Row five: destination address. Below, the byte 40 in hex equals 64, and the two bytes 27 0f equal 9999.</desc>
+    <text class="dg-s" x="96" y="20" text-anchor="middle">1st byte</text>
+    <text class="dg-s" x="248" y="20" text-anchor="middle">2nd byte</text>
+    <text class="dg-s" x="400" y="20" text-anchor="middle">3rd byte</text>
+    <text class="dg-s" x="552" y="20" text-anchor="middle">4th byte</text>
+
+    <rect class="dg-box" x="20" y="28" width="152" height="40"/><text class="dg-s" x="96" y="53" text-anchor="middle">version + header length</text>
+    <rect class="dg-box" x="172" y="28" width="152" height="40"/><text class="dg-s" x="248" y="53" text-anchor="middle">service</text>
+    <rect class="dg-box" x="324" y="28" width="304" height="40"/><text class="dg-s" x="476" y="53" text-anchor="middle">total length</text>
+
+    <rect class="dg-box" x="20" y="68" width="304" height="40"/><text class="dg-s" x="172" y="93" text-anchor="middle">identification</text>
+    <rect class="dg-box" x="324" y="68" width="304" height="40"/><text class="dg-s" x="476" y="93" text-anchor="middle">flags + fragment offset</text>
+
+    <rect class="dg-hi" x="20" y="108" width="152" height="40"/><text class="dg-t" x="96" y="133" text-anchor="middle">hop limit</text>
+    <rect class="dg-box" x="172" y="108" width="152" height="40"/><text class="dg-s" x="248" y="133" text-anchor="middle">protocol</text>
+    <rect class="dg-box" x="324" y="108" width="304" height="40"/><text class="dg-s" x="476" y="133" text-anchor="middle">header checksum</text>
+
+    <rect class="dg-fill-out" x="20" y="148" width="608" height="40"/><text class="dg-t" x="324" y="173" text-anchor="middle">source address (4 bytes)</text>
+    <rect class="dg-fill-in" x="20" y="188" width="608" height="40"/><text class="dg-t" x="324" y="213" text-anchor="middle">destination address (4 bytes)</text>
+
+    <text class="dg-s" x="640" y="53">from 0</text><text class="dg-s" x="640" y="93">from 4</text>
+    <text class="dg-s" x="640" y="133">from 8</text><text class="dg-s" x="640" y="173">from 12</text>
+    <text class="dg-s" x="640" y="213">from 16</text>
+
+    <text class="dg-t" x="20" y="268">One byte</text>
+    <text class="dg-m" x="110" y="268">40</text>
+    <text class="dg-s" x="140" y="268">in hex  =  4 × 16 + 0  =  64</text>
+    <text class="dg-t" x="20" y="302">Two bytes</text>
+    <text class="dg-m" x="110" y="302">27 0f</text>
+    <text class="dg-s" x="164" y="302">in hex  =  39 × 256 + 15  =  9999</text>
+  </svg>
+  <figcaption>The IPv4 header. Every IPv4 packet on earth starts with these 20 bytes, in this order. The hop limit is always the ninth byte.</figcaption>
+</figure>
+
+<h3>Bytes and hex</h3>
+<ul>
+  <li><b>A byte</b> is one number from 0 to 255.</li>
+  <li><b><dfn>Hex</dfn></b> (hexadecimal) writes numbers with 16 digits: <code>0–9</code> then <code>a–f</code>, where <code>a</code> is 10 and <code>f</code> is 15.</li>
+  <li><b>One byte is always two hex digits.</b> <code>00</code> is 0. <code>ff</code> is 255. That tidy fit is why hex is used.</li>
+  <li><b>To read one:</b> first digit × 16, plus second digit. <code>40</code> = 4 × 16 + 0 = 64.</li>
+  <li><b>Bigger numbers use several bytes</b>, most important byte first. <code>27 0f</code> = 39 × 256 + 15 = 9999.</li>
+  <li><b>Letters are bytes too.</b> <code>48</code> is “H”, <code>45</code> is “E”. This code is called ASCII.</li>
+</ul>
+
+<h3>How the app shows bytes</h3>
+<ol class="steps">
+  <li><b>Left column:</b> the position of the first byte on that line, in hex.</li>
+  <li><b>Middle:</b> up to 16 bytes, two hex digits each.</li>
+  <li><b>Right:</b> the same bytes as letters. A dot means “not a printable letter”.</li>
+</ol>
+
+<section class="practical">
+  <h3>Practical: read a packet by hand</h3>
+  <ol>
+    <li>Play the smallest scenario: five letters out, two letters back.
+      <p><button type="button" class="btn primary" data-do="scenario:hello-bytes">Play “hello” (2 packets)</button></p></li>
+    <li>Click the row that was <b>sent</b>. Scroll the panel to <b>Inside this packet</b>.</li>
+    <li>In the <b>Data</b> box, press <b>Bytes</b>. Below, <code>48 45 4c 4c 4f</code> lights up, and on the right you can read <code>HELLO</code>.</li>
+    <li>In the <b>IPv4</b> box, press <b>Hop limit (TTL)</b>. One byte lights up: <code>40</code>. That is 64.</li>
+    <li>In the <b>UDP</b> box, press <b>Destination port</b>. Two bytes light up: <code>27 0f</code>. That is 9999.</li>
+    <li>Press <b>Destination address</b>. Four bytes: <code>cb 00 71 14</code>. That is 203, 0, 113, 20: the address <code>203.0.113.20</code>.</li>
+  </ol>
+  <p class="task" data-task="open-hello" data-match='{"lab": true, "dir": "out", "info": "5 bytes"}'
+     data-prompt="Click the row that was sent (5 bytes of data)."
+     data-hint="it is the row that was sent; its Details say 5 bytes of data">Open the packet that carries <code>HELLO</code>.</p>
+  <ol start="7">
+    <li>Close the panel and click the <b>reply</b> (the row that was received).</li>
+    <li>Press <b>Hop limit (TTL)</b> again. Work out the number yourself before reading it in the box.</li>
+  </ol>
+  <p class="task" data-task="open-reply" data-match='{"lab": true, "dir": "in", "info": "2 bytes"}'
+     data-prompt="Click the reply (the row that was received)."
+     data-hint="it is the row that was received; its Details say 2 bytes of data">Open the reply.</p>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>The reply's hop limit byte is <code>34</code>. What number is that?</summary>
+  <p>3 × 16 + 4 = <b>52</b>.</p></details>
+<details class="quiz"><summary>Your packet left with 64. The reply arrived with 52. Why is it lower?</summary>
+  <p>Every router lowers the hop limit by one. The reply started at 64 on the server and crossed 12 routers to reach you.</p></details>
+<details class="quiz"><summary>What is <code>ff</code> as an ordinary number?</summary>
+  <p>15 × 16 + 15 = <b>255</b>, the largest value one byte can hold.</p></details>
+<details class="quiz"><summary>Port numbers take two bytes. What is the highest possible port?</summary>
+  <p><code>ff ff</code> = 255 × 256 + 255 = <b>65,535</b>.</p></details>
+<details class="quiz"><summary>How does the receiver know where the hop limit is?</summary>
+  <p>By position. The header layout is fixed and published, so every device agrees that the ninth byte is the hop limit.</p></details>

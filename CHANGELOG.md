@@ -3,6 +3,34 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.0
+
+### Added
+
+- **Learn: a practical networking course inside the app.** A new **Learn**
+  screen (key `5`) teaches networking from zero, one short lesson at a time.
+  Every lesson has a diagram, numbered steps, a practical that drives the
+  app, and questions to check yourself. This version ships the first two
+  modules (6 lessons): how the lessons work, what you are allowed to inspect,
+  packets, layers, the three kinds of address, and reading the bytes of a
+  packet. The outline lists all 44 planned lessons; the rest arrive module by
+  module.
+- **Practice traffic.** Lesson buttons play short, scripted scenarios so the
+  packet a lesson talks about is always there, even offline. Practice packets
+  are built in memory, are never sent to the network, appear on an interface
+  called `lab`, and are never saved or counted in Statistics.
+- **Tasks that check themselves.** "Open the packet that starts the
+  connection": the lesson ticks the task off when you open the right packet,
+  and gives a hint when you do not. Progress is remembered.
+- **Inside this packet.** The packet details now take the packet apart layer
+  by layer (link, IPv4/IPv6, ARP, TCP with options, UDP, ICMP, DNS, TLS, HTTP)
+  with a plain-language note on each field. Press a field and its bytes light
+  up in the hex view.
+- The sender's hardware (MAC) address is kept for each packet and shown in
+  the link layer.
+- Filters: `is:lab` (or `-is:lab` to hide practice traffic) and `lab:3` for
+  one practice run.
+
 ## 1.3.0
 
 ### Added

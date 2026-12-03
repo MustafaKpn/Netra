@@ -20,7 +20,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, geo
+from . import __version__, geo, scenarios
+from .dissect import dissect
 
 WEB_DIR = Path(__file__).parent / "web"
 COOKIE = "ni_session"
@@ -167,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
             "hostname": socket.gethostname(),
             "can_quit": app.can_quit,
             "demo": app.demo,
+            "learn": _progress(app.store.get_meta("learn", None)),
         })
 
     def api_get_interfaces(self, q):
@@ -177,8 +179,12 @@ class Handler(BaseHTTPRequestHandler):
         found = self.app.engine.packet(int(q["id"]))
         if not found:
             return self._error(404, "This packet is no longer in memory")
-        row, raw = found
+        row, raw, frame = found
         row["hex"] = raw.hex()
+        if frame:
+            ethertype, pkttype, link = frame
+            row["layers"] = dissect(ethertype, raw, link, pkttype, row["if"])
+            row["cut"] = row["len"] > len(raw)   # the capture kept only the start
         row["src_geo"] = geo.lookup(row["src"])
         row["dst_geo"] = geo.lookup(row["dst"])
         row["address"] = self.app.store.address(row["rip"])
@@ -332,9 +338,37 @@ class Handler(BaseHTTPRequestHandler):
             fh.write(text)
         self._json({"ok": True, "path": str(path), "rows": len(rows)})
 
+    def api_post_scenario(self, body):
+        """Play one lesson scenario (made-up practice traffic)."""
+        name = str(body.get("name", ""))
+        if name not in scenarios.SCENARIOS:
+            return self._error(404, "Unknown scenario")
+        run, count = scenarios.play(self.app.engine, name)
+        self._json({"ok": True, "name": name, "run": run, "packets": count})
+
+    def api_post_learn(self, body):
+        """Remember that a lesson or a lesson task is done (or not)."""
+        kind = "tasks" if "task" in body else "lessons"
+        key = str(body["task" if kind == "tasks" else "lesson"])[:80]
+        progress = self.app.store.get_meta("learn", None) or {}
+        done = set(progress.get(kind, []))
+        if body.get("done", True):
+            done.add(key)
+        else:
+            done.discard(key)
+        progress[kind] = sorted(done)[:2000]
+        self.app.store.set_meta("learn", progress)
+        self._json({"ok": True, "learn": _progress(progress)})
+
     def api_post_quit(self, body):
         self._json({"ok": True})
         threading.Thread(target=self.app.request_quit, daemon=True).start()
+
+
+def _progress(saved) -> dict:
+    saved = saved or {}
+    return {"lessons": list(saved.get("lessons", [])),
+            "tasks": list(saved.get("tasks", []))}
 
 
 def _downloads_dir() -> Path:

@@ -162,7 +162,7 @@ network-inspector --doctor
 Example of a healthy result:
 
 ```
-[info] Network Inspector 1.3.0, Python 3.12.3
+[info] Network Inspector 1.4.0, Python 3.12.3
 [ ok ] psutil 5.9.8 is installed
 [ ok ] dumpcap is installed and you may run it (/usr/bin/dumpcap): full capture works without a password
 [info] pkexec is available: the "Enable full capture" button can ask for your password

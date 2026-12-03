@@ -132,7 +132,8 @@ class PcapStreamBackend(threading.Thread):
             if linktype == LINKTYPE_SLL2:
                 if caplen < 20:
                     continue
-                proto, _, idx, _hatype, pkttype = struct.unpack_from("!HHIHB", data)
+                proto, _, idx, _hatype, pkttype, halen = struct.unpack_from(
+                    "!HHIHBB", data)
                 name = ifnames.get(idx)
                 if name is None:
                     try:
@@ -140,7 +141,8 @@ class PcapStreamBackend(threading.Thread):
                     except OSError:
                         name = ""
                     ifnames[idx] = name
-                on_packet(ts, name, pkttype, proto, data[20:], wirelen - 20)
+                on_packet(ts, name, pkttype, proto, data[20:], wirelen - 20,
+                          data[12:12 + min(halen, 8)])
             elif linktype == LINKTYPE_SLL:
                 if caplen < 16:
                     continue

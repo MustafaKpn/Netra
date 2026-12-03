@@ -19,6 +19,7 @@ Everything stays on your computer.
 | **Addresses** | Every unique address ever contacted, with country, network owner, names, programs, ports, totals, and a log of **when it was called**. Add your own labels and a watchlist. |
 | **Statistics** | Totals and charts for the last hour up to all time: speed, data over time, countries, addresses, protocols, programs, interfaces. |
 | **Interfaces** | Each network connection (Wi-Fi, Ethernet, VPN, virtual) with live speed and a switch to record it or not. |
+| **Learn** | A practical networking course. Short lessons with diagrams, and practicals that play practice traffic for you to take apart. |
 
 <table>
 <tr>
@@ -32,6 +33,29 @@ Everything stays on your computer.
 </table>
 
 Screenshots are from demo mode, which uses made-up data.
+
+## Learn networking with it
+
+![A lesson about layers, with a diagram of nested envelopes](docs/screenshots/learn.png)
+
+The **Learn** screen is a networking course that uses the app as its lab.
+
+- **From zero.** It starts at "what is a packet". No background needed.
+- **One idea per lesson**, 10 to 15 minutes, always in the same five parts:
+  the idea in one sentence, a diagram, how it works, a practical, checks.
+- **Practicals drive the app.** A button plays a few made-up practice
+  packets. You open them, look inside, and the lesson ticks the task off
+  when you find the right one.
+- **Safe.** Practice packets are never sent to any network, never saved,
+  and never counted in your statistics.
+
+Click any packet and scroll to **Inside this packet** to see it taken apart
+layer by layer. Press a field to light up its bytes.
+
+This version has the first 6 of 44 planned lessons. The topic order follows
+Kurose and Ross, *Computer Networking: A Top-Down Approach*, with ideas from
+Beej's *Guide to Network Concepts* and Peterson and Davie, *Computer
+Networks: A Systems Approach*. All lesson text and diagrams are original.
 
 ## Quick start
 
@@ -94,12 +118,13 @@ Type in the filter box on the Traffic screen. Words are combined with AND.
 | `host:github` `proc:firefox` `iface:wlan0` `dir:out` | name, program, interface, direction |
 | `is:new` | addresses never seen before this session |
 | `is:watched` `label:nas` | your watchlist and labels |
+| `-is:lab` | hide practice packets from lessons (`is:lab` shows only those) |
 | `-proto:dns` | a leading minus excludes |
 
 Click any row for details. The details panel has one-click filters for that
 address, program, protocol or country.
 
-Keyboard: `/` filter, `1`–`4` screens, `P` pause, `C` packets/connections,
+Keyboard: `/` filter, `1`–`5` screens, `P` pause, `C` packets/connections,
 `↑` `↓` `Enter` select and open, `Esc` close, `+` `-` `0` text size.
 
 **Text too small?** Press `+` to make everything bigger, or pick a size

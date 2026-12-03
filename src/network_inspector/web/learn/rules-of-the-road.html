@@ -1,0 +1,66 @@
+<p class="lead">You may inspect your own computer's traffic freely; other people's devices and networks need their permission.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 250" role="img" aria-labelledby="dg-rules-t dg-rules-d">
+    <title id="dg-rules-t">What this app can see</title>
+    <desc id="dg-rules-d">Your computer, a phone and a television connect to a router, which connects to the internet. Only the line between your computer and the router is visible to this app.</desc>
+    <rect class="dg-hi" x="30" y="30" width="150" height="60"/>
+    <text class="dg-t" x="105" y="57" text-anchor="middle">Your computer</text>
+    <text class="dg-s" x="105" y="77" text-anchor="middle">this app runs here</text>
+    <rect class="dg-soft" x="30" y="110" width="150" height="46"/>
+    <text class="dg-s" x="105" y="138" text-anchor="middle">Someone's phone</text>
+    <rect class="dg-soft" x="30" y="176" width="150" height="46"/>
+    <text class="dg-s" x="105" y="204" text-anchor="middle">A television</text>
+    <rect class="dg-box" x="300" y="96" width="120" height="60"/>
+    <text class="dg-t" x="360" y="131" text-anchor="middle">Router</text>
+    <rect class="dg-box" x="540" y="96" width="150" height="60"/>
+    <text class="dg-t" x="615" y="123" text-anchor="middle">The internet</text>
+    <text class="dg-s" x="615" y="143" text-anchor="middle">servers far away</text>
+    <path class="dg-in" d="M180 60L300 116"/>
+    <path class="dg-line dg-dash" d="M180 133H300"/>
+    <path class="dg-line dg-dash" d="M180 199L300 140"/>
+    <path class="dg-line" d="M420 126H540"/>
+    <text class="dg-t" x="248" y="66" text-anchor="middle">visible</text>
+    <text class="dg-s" x="240" y="218" text-anchor="middle">not visible to you</text>
+  </svg>
+  <figcaption>The app sees packets that enter or leave <b>this computer</b>. It does not see what the phone or the television are doing.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>A packet has an outside and an inside.</b> Outside: who it is from and who it is for. Inside: the content.</li>
+  <li><b>The outside is always readable.</b> Addresses, sizes and timing are visible to every device on the path.</li>
+  <li><b>The inside is usually locked.</b> Most traffic is <dfn>encrypted</dfn> (scrambled so only the two ends can read it).</li>
+  <li><b>So this app shows the outside.</b> Who your computer talks to, when, and how much. Not your passwords or messages.</li>
+  <li><b>That is still sensitive.</b> A list of everyone you talk to says a lot about you. Treat other people's traffic the same way.</li>
+</ol>
+
+<h3>The rules</h3>
+<ul>
+  <li><b>Your computer, your network:</b> go ahead.</li>
+  <li><b>Work, school, café, a friend's network:</b> ask first. Many places forbid it, and in many countries capturing other people's traffic is against the law.</li>
+  <li><b>Never try to read or change traffic that is not yours.</b> These lessons never ask you to.</li>
+  <li><b>Lesson practicals are always safe.</b> They use made-up packets or your own computer.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical: see what “visible” means</h3>
+  <ol>
+    <li>Press this button. It shows your <b>real</b> traffic, with practice packets hidden.
+      <p><button type="button" class="btn primary" data-do="filter:-is:lab">Show my real traffic</button></p></li>
+    <li>Wait for a few rows. Open a web page in your browser if the list stays empty.</li>
+    <li>Click any row.</li>
+    <li>In the panel, read <b>From</b>, <b>To</b> and <b>Size</b>. That is the outside of the packet.</li>
+    <li>Read <b>Details</b>. For most rows it says something like “Encrypted data”. That is the locked inside.</li>
+  </ol>
+  <p class="task" data-task="open-real" data-match='{"lab": false}'
+     data-prompt="Click any row of your real traffic.">Open one packet of your <b>real</b> traffic.</p>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>You open a banking site. Can this app show your password?</summary>
+  <p>No. The connection is encrypted. The app can show <b>that</b> you talked to the bank, when, and how many bytes. Not what was said.</p></details>
+<details class="quiz"><summary>A friend asks you to “check what the neighbour's WiFi is doing”. What do you say?</summary>
+  <p>No. It is not your network and the neighbour has not agreed.</p></details>
+<details class="quiz"><summary>Why does the app not show what the television is doing?</summary>
+  <p>The television's packets go from the television to the router. They never pass through your computer, so there is nothing to capture.</p></details>

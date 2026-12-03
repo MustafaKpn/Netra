@@ -1,0 +1,75 @@
+<p class="lead">A network moves data by cutting it into small <dfn>packets</dfn> and passing each one from device to device until it arrives.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 260" role="img" aria-labelledby="dg-net-t dg-net-d">
+    <title id="dg-net-t">One message, three packets, different routes</title>
+    <desc id="dg-net-d">A message on your computer is split into three packets. They pass through routers, not all by the same path, and the server puts them back together.</desc>
+    <rect class="dg-hi" x="14" y="92" width="120" height="76"/>
+    <text class="dg-t" x="74" y="118" text-anchor="middle">Your computer</text>
+    <rect class="dg-fill-out" x="28" y="132" width="28" height="22"/><text class="dg-m" x="42" y="148" text-anchor="middle">1</text>
+    <rect class="dg-fill-out" x="60" y="132" width="28" height="22"/><text class="dg-m" x="74" y="148" text-anchor="middle">2</text>
+    <rect class="dg-fill-out" x="92" y="132" width="28" height="22"/><text class="dg-m" x="106" y="148" text-anchor="middle">3</text>
+
+    <circle class="dg-box" cx="230" cy="130" r="26"/><text class="dg-s" x="230" y="134" text-anchor="middle">router</text>
+    <circle class="dg-box" cx="360" cy="56" r="26"/><text class="dg-s" x="360" y="60" text-anchor="middle">router</text>
+    <circle class="dg-box" cx="360" cy="204" r="26"/><text class="dg-s" x="360" y="208" text-anchor="middle">router</text>
+    <circle class="dg-box" cx="490" cy="130" r="26"/><text class="dg-s" x="490" y="134" text-anchor="middle">router</text>
+
+    <rect class="dg-box" x="586" y="92" width="120" height="76"/>
+    <text class="dg-t" x="646" y="118" text-anchor="middle">Server</text>
+    <rect class="dg-fill-out" x="600" y="132" width="28" height="22"/><text class="dg-m" x="614" y="148" text-anchor="middle">1</text>
+    <rect class="dg-fill-out" x="632" y="132" width="28" height="22"/><text class="dg-m" x="646" y="148" text-anchor="middle">2</text>
+    <rect class="dg-fill-out" x="664" y="132" width="28" height="22"/><text class="dg-m" x="678" y="148" text-anchor="middle">3</text>
+
+    <path class="dg-line" d="M134 130H204"/>
+    <path class="dg-out" d="M250 113L338 70"/><path class="dg-out" d="M382 70L470 113"/>
+    <path class="dg-out dg-dash" d="M250 147L338 190"/><path class="dg-out dg-dash" d="M382 190L470 147"/>
+    <path class="dg-line" d="M516 130H580"/><path class="dg-head" d="M586 130l-9-5v10z"/>
+    <text class="dg-s" x="290" y="74" text-anchor="middle">1 and 3</text>
+    <text class="dg-s" x="290" y="194" text-anchor="middle">2</text>
+    <text class="dg-s" x="74" y="188" text-anchor="middle">split here</text>
+    <text class="dg-s" x="646" y="188" text-anchor="middle">joined here</text>
+  </svg>
+  <figcaption>Packets of one message may take different paths. A <dfn>router</dfn> is a device that passes packets on toward their destination.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>Your program has data to send.</b> A web page request, a photo, a chat message.</li>
+  <li><b>The computer cuts it into packets.</b> Each is small: at most about 1,500 bytes on most networks.</li>
+  <li><b>Each packet gets a label.</b> The label says where it comes from and where it must go.</li>
+  <li><b>The packet goes to the nearest router.</b> At home, that is the box your internet provider gave you.</li>
+  <li><b>Each router reads the label and passes the packet on.</b> One step is called a <dfn>hop</dfn>. A trip across the internet is often 10 to 20 hops.</li>
+  <li><b>The receiver puts the packets back in order.</b> Missing ones are asked for again.</li>
+</ol>
+
+<h3>Why packets, and not one long line like a phone call?</h3>
+<ul>
+  <li><b>Sharing.</b> Many conversations can use the same wire, packet by packet.</li>
+  <li><b>Repair.</b> If one packet is lost, only that packet is sent again.</li>
+  <li><b>Detours.</b> If a router fails, later packets take another path.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical: count the packets of one tiny web page</h3>
+  <ol>
+    <li>Press this button. It plays one visit to a web page and takes you to <b>Traffic</b>.
+      <p><button type="button" class="btn primary" data-do="scenario:web-visit">Play “web visit” (12 packets)</button></p></li>
+    <li>Watch the rows arrive. The page is one line of text: “Hello from the lab!”</li>
+    <li>Count the rows. It took <b>12 packets</b> to fetch 20 letters.</li>
+    <li>Look at the <b>Direction</b> column. Packets go both ways, like a conversation.</li>
+    <li>Find the one packet that carries the page itself. Its Details start with <code>HTTP/1.1 200 OK</code>. Click it.</li>
+  </ol>
+  <p class="task" data-task="open-page" data-match='{"lab": true, "info": "200 OK"}'
+     data-prompt="Click the packet whose Details say HTTP/1.1 200 OK."
+     data-hint="read the Details column and look for 200 OK">Open the packet that carries the web page.</p>
+  <p>The other 11 packets set things up, confirm arrival, and say goodbye. The next lessons explain each of them.</p>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>A video is 2 gigabytes. Is it sent as one packet?</summary>
+  <p>No. It is cut into more than a million packets of about 1,500 bytes each.</p></details>
+<details class="quiz"><summary>Who decides which path a packet takes?</summary>
+  <p>Each router on the way decides the next hop only. No single device plans the whole trip.</p></details>
+<details class="quiz"><summary>Packet 2 arrives after packet 3. What happens?</summary>
+  <p>The receiver puts them back in the right order before handing the data to the program.</p></details>

@@ -1,8 +1,8 @@
 // The details panel on the right. It shows either one packet or one saved
 // address. It is a non-modal <dialog>: the rest of the page stays usable.
 
-import { $, esc, flag, flagCode, kv, chips, toast } from './dom.js';
-import { fmtBytes, fmtNum, fmtClock, fmtDate, fmtAgo, fmtDuration, hexDump } from './format.js';
+import { $, $$, esc, flag, flagCode, kv, chips, toast } from './dom.js';
+import { fmtBytes, fmtNum, fmtClock, fmtDate, fmtAgo, fmtDuration, hexDump, hexSpans } from './format.js';
 import { on, emit, countryName, SCOPES } from './state.js';
 import { api } from './api.js';
 
@@ -59,13 +59,81 @@ const DIRECTION_TEXT = {
   local: 'Local (inside this computer)',
 };
 
+// ---------------------------------------------------------------- inside a packet
+/** One layer of the packet as a list of its fields. */
+function layerHtml(layer) {
+  const fields = layer.fields.map((f) => {
+    const body = `<span class="f-name">${esc(f.name)}</span><span class="f-val">${esc(f.value)}</span>${
+      f.note ? `<span class="f-note">${esc(f.note)}</span>` : ''}`;
+    // Fields with bytes are buttons: pressing one lights up its bytes below.
+    return f.end > f.start
+      ? `<button type="button" class="field" data-bytes="${f.start}-${f.end}" aria-pressed="false">${body}</button>`
+      : `<div class="field">${body}</div>`;
+  }).join('');
+  return `<details class="layer" open><summary><b>${esc(layer.name)}</b><span>${esc(layer.title)}</span></summary>
+    <p class="muted">${esc(layer.about)}</p><div class="fields">${fields}</div></details>`;
+}
+
+function anatomyHtml(p) {
+  if (!p.layers?.length) return '';
+  return `<div class="d-sec"><h3>Inside this packet</h3>
+    <p class="muted">Outermost layer first. Press a field to light up its bytes in the box below.</p>
+    ${p.layers.map(layerHtml).join('')}</div>`;
+}
+
+/**
+ * Light up bytes [start, end) in the hex box. Uses the CSS Custom Highlight
+ * API (no extra elements); where that is missing, wraps the text in <mark>.
+ */
+function highlightBytes(start, end) {
+  const box = $('#d-hex');
+  if (!box) return;
+  const text = box.dataset.text, total = Number(box.dataset.bytes);
+  const spans = start < end ? hexSpans(start, end, total) : [];
+  if (globalThis.CSS?.highlights && globalThis.Highlight) {
+    CSS.highlights.delete('packet-field');
+    const node = box.firstChild;
+    if (!spans.length || !node) return;
+    const ranges = spans.map(([from, to]) => {
+      const range = new Range();
+      range.setStart(node, Math.min(from, text.length));
+      range.setEnd(node, Math.min(to, text.length));
+      return range;
+    });
+    CSS.highlights.set('packet-field', new Highlight(...ranges));
+  } else {
+    let html = '', at = 0;
+    for (const [from, to] of spans) {
+      html += `${esc(text.slice(at, from))}<mark>${esc(text.slice(from, to))}</mark>`;
+      at = to;
+    }
+    box.innerHTML = html + esc(text.slice(at));
+  }
+  if (spans.length) {
+    const lineHeight = box.scrollHeight / Math.max(1, Math.ceil(total / 16));
+    const top = Math.floor(start / 16) * lineHeight;
+    if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - lineHeight) box.scrollTop = top;
+  }
+}
+
+function pressField(button) {
+  const wasPressed = button.getAttribute('aria-pressed') === 'true';
+  for (const other of $$('.field[aria-pressed="true"]', panel)) other.setAttribute('aria-pressed', 'false');
+  if (wasPressed) { highlightBytes(0, 0); return; }
+  button.setAttribute('aria-pressed', 'true');
+  const [start, end] = button.dataset.bytes.split('-').map(Number);
+  highlightBytes(start, end);
+}
+
 async function openPacket(id) {
   let p;
   try { p = await api(`/api/packet?id=${id}`); } catch (err) { toast(err.message); return; }
   const saved = p.address;                       // null until the address is saved
+  globalThis.CSS?.highlights?.delete('packet-field');
   const where = p.dir === 'in' ? p.src_geo : p.dst_geo;
   const subtitle = p.dir === 'local' ? 'Traffic inside this computer'
-    : [where.country_name || SCOPES[where.scope] || '', where.org].filter(Boolean).join(' · ');
+    : p.lab ? 'Practice traffic from a lesson (made up, never saved)'
+      : [where.country_name || SCOPES[where.scope] || '', where.org].filter(Boolean).join(' · ');
 
   const filters = [filterButton('Only this address', `ip:${p.rip}`)];
   if (p.proc) filters.push(filterButton(`Only ${p.proc}`, `proc:${p.proc}`));
@@ -88,7 +156,12 @@ async function openPacket(id) {
     ])}</div>
     ${saved ? `<div class="d-sec"><h3>The other end</h3>${addressFacts(saved)}
       <p><button type="button" class="link" data-address="${esc(p.rip)}">Label it, watch it, or see when it was called</button></p></div>` : ''}
-    ${p.hex ? `<div class="d-sec"><h3>First bytes (kept in memory only, never saved)</h3><div class="hex" tabindex="0">${esc(hexDump(p.hex))}</div></div>` : ''}`);
+    ${anatomyHtml(p)}
+    ${p.hex ? `<div class="d-sec"><h3>${p.cut ? 'First bytes' : 'The bytes'} (kept in memory only, never saved)</h3>
+      <div class="hex" id="d-hex" tabindex="0" data-bytes="${p.hex.length / 2}" data-text="${esc(hexDump(p.hex))}">${esc(hexDump(p.hex))}</div>
+      <p class="muted">Left: position. Middle: each byte as two hex digits. Right: the same bytes as text.${
+    p.layers?.length ? ' Positions count from the start of the network layer.' : ''}</p></div>` : ''}`);
+  emit('packet-opened', p);
 }
 
 // ---------------------------------------------------------------- an address
@@ -164,8 +237,9 @@ export function initDrawer() {
   $('#d-close').addEventListener('click', closeDetails);
   const body = $('#d-body');
   body.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-filter], [data-address], [data-resolve]');
+    const target = event.target.closest('[data-filter], [data-address], [data-resolve], .field[data-bytes]');
     if (!target) return;
+    if (target.dataset.bytes) { pressField(target); return; }
     if (target.dataset.filter) emit('set-filter', target.dataset.filter);
     if (target.dataset.address) openAddress(target.dataset.address);
     if (target.dataset.resolve) lookUpName(target);

@@ -1,0 +1,87 @@
+<p class="lead">Reaching a program on another computer takes three addresses: a <b>name</b> for people, an <b>IP address</b> for the computer, and a <b>port</b> for the program.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 270" role="img" aria-labelledby="dg-addr-t dg-addr-d">
+    <title id="dg-addr-t">Name, IP address and port</title>
+    <desc id="dg-addr-d">The name lab.example is turned into the IP address 203.0.113.10 by DNS. The IP address finds the computer. The port, 80 or 443, finds the program on that computer.</desc>
+    <rect class="dg-box" x="14" y="20" width="200" height="74"/>
+    <text class="dg-s" x="30" y="42">1. NAME · for people</text>
+    <text class="dg-m" x="30" y="72">lab.example</text>
+
+    <rect class="dg-fill-in" x="260" y="20" width="200" height="74"/>
+    <text class="dg-s" x="276" y="42">2. IP ADDRESS · the computer</text>
+    <text class="dg-m" x="276" y="72">203.0.113.10</text>
+
+    <rect class="dg-fill-out" x="506" y="20" width="200" height="74"/>
+    <text class="dg-s" x="522" y="42">3. PORT · the program</text>
+    <text class="dg-m" x="522" y="72">80   or   443</text>
+
+    <path class="dg-line" d="M214 57H252"/><path class="dg-head" d="M260 57l-9-5v10z"/>
+    <text class="dg-s" x="237" y="48" text-anchor="middle">DNS</text>
+    <text class="dg-t" x="483" y="62" text-anchor="middle">:</text>
+
+    <rect class="dg-soft" x="150" y="140" width="420" height="116"/>
+    <text class="dg-t" x="166" y="164">The server at 203.0.113.10</text>
+    <rect class="dg-fill-out" x="176" y="182" width="170" height="56"/>
+    <text class="dg-s" x="261" y="205" text-anchor="middle">web server (plain)</text>
+    <text class="dg-m" x="261" y="226" text-anchor="middle">port 80</text>
+    <rect class="dg-fill-out" x="374" y="182" width="170" height="56"/>
+    <text class="dg-s" x="459" y="205" text-anchor="middle">web server (encrypted)</text>
+    <text class="dg-m" x="459" y="226" text-anchor="middle">port 443</text>
+    <path class="dg-line dg-dash" d="M360 94V132"/><path class="dg-head" d="M360 140l-5-9h10z"/>
+  </svg>
+  <figcaption>Think of a block of flats. The name is what you call the building, the IP address is its street address, and the port is the flat number.</figcaption>
+</figure>
+
+<h3>The three addresses</h3>
+<ul>
+  <li><b>Name</b>, such as <code>lab.example</code>. Easy to remember. Packets never carry it as an address.</li>
+  <li><b>IP address</b>, such as <code>203.0.113.10</code>. Identifies one computer on the internet. Every packet carries two: source and destination.</li>
+  <li><b>Port</b>, a number from 0 to 65,535. Identifies one program on that computer.</li>
+</ul>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>You type a name.</b></li>
+  <li><b>Your computer asks <dfn>DNS</dfn></b> (the internet's phone book): “what is the IP address of lab.example?”</li>
+  <li><b>DNS answers</b> with the IP address.</li>
+  <li><b>Your program connects to that address and a well-known port.</b> Web servers listen on port 80 (plain) and 443 (encrypted).</li>
+  <li><b>Your own side needs a port too.</b> The system picks a free, temporary one, such as 51000.</li>
+  <li><b>Replies come back to that temporary port.</b> That is how they reach the right program, and the right browser tab.</li>
+</ol>
+
+<p>The two IP addresses plus the two ports identify one <dfn>connection</dfn>. Change any of the four and it is a different conversation.</p>
+
+<section class="practical">
+  <h3>Practical: two programs, one server</h3>
+  <ol>
+    <li>Press this button. Two programs on “your computer” talk to the same server at the same time.
+      <p><button type="button" class="btn primary" data-do="scenario:two-programs">Play “two programs” (22 packets)</button></p></li>
+    <li>Find the row whose Details start with <code>Answer lab.example</code>. Click it. This is DNS turning the name into an address.</li>
+  </ol>
+  <p class="task" data-task="open-dns-answer" data-match='{"lab": true, "info": "Answer lab.example"}'
+     data-prompt="Click the row whose Details start with Answer lab.example."
+     data-hint="it is the second row; its Protocol is DNS">Open the DNS answer.</p>
+  <ol start="3">
+    <li>Look at the <b>From</b> and <b>To</b> columns of the other rows. Every packet goes to or from <code>203.0.113.10</code>. Same computer.</li>
+    <li>Now separate the two conversations. Click in the filter box and add <code>port:443</code> after the <code>lab:</code> part, with a space between them.</li>
+    <li>Only one conversation is left. Click any row that was <b>sent</b>.</li>
+    <li>In <b>Inside this packet</b>, open the TCP box. Read <b>Source port</b> (temporary) and <b>Destination port</b> (443).</li>
+  </ol>
+  <p class="task" data-task="open-443" data-match='{"lab": true, "dp": 443, "dir": "out"}'
+     data-prompt="Add port:443 to the filter, then click a row that was sent."
+     data-hint="the To column must end in :443 and the direction must be sent">Open a packet your computer sent to port <b>443</b>.</p>
+  <ol start="7">
+    <li>Change <code>port:443</code> to <code>port:80</code>. You now see the other conversation, with a different temporary port on your side.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>Two browser tabs load the same site. How do the replies reach the right tab?</summary>
+  <p>Each tab's connection uses a different temporary port on your computer. The reply is addressed to that port.</p></details>
+<details class="quiz"><summary>Does a packet to <code>lab.example</code> contain the text “lab.example” as its destination?</summary>
+  <p>No. The destination is the IP address. The name was only used to look that address up.</p></details>
+<details class="quiz"><summary>What four values identify one connection?</summary>
+  <p>Source IP address, source port, destination IP address, destination port.</p></details>
+<details class="quiz"><summary>In the practical, which packets went to <code>192.168.50.1</code> instead of the server?</summary>
+  <p>The DNS question and its answer. In most homes the router answers DNS questions, and here it has the address <code>192.168.50.1</code>.</p></details>

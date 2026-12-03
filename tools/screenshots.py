@@ -39,6 +39,7 @@ STEPS = [
     ("addresses", "location.hash = 'addresses'"),
     ("address-details", "document.querySelector('#a-table tbody tr').click()"),
     ("interfaces", "document.querySelector('#d-close').click(); location.hash = 'ifaces'"),
+    ("learn", "location.hash = 'learn/layers'"),
     ("statistics-light",
      "document.querySelector('meta[name=color-scheme]').content = 'light';"
      "location.hash = 'stats'"),

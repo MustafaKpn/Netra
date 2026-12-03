@@ -14,6 +14,7 @@
      8. Interfaces
      9. Details panel, settings dialog, tooltip, toast
     10. Small screens and motion preferences
+    11. Learn: lessons, diagrams, and the inside of a packet
 */
 
 /* ------------------------------------------------------------ 1. tokens */
@@ -632,4 +633,173 @@ dialog::backdrop {
 @keyframes blink { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
   .modal, .drawer, dialog::backdrop { transition-duration: 0.01s; }
+}
+
+/* ------------------------------------------------------------ 11. learn */
+/* The strip that follows you to other screens during a lesson's practical. */
+.lesson-bar {
+  margin: 0 calc(18 * var(--u)) calc(12 * var(--u)); padding: calc(8 * var(--u)) calc(12 * var(--u));
+  display: flex; align-items: center; gap: calc(12 * var(--u));
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: calc(3 * var(--u)) solid var(--accent); border-radius: var(--radius);
+  & svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); color: var(--accent); }
+  & div { flex: 1; min-width: 0; }
+}
+
+.learn {
+  flex: 1; min-height: 0; margin: 0 calc(18 * var(--u)) calc(18 * var(--u));
+  display: grid; grid-template-columns: calc(270 * var(--u)) minmax(0, 1fr); gap: calc(12 * var(--u));
+}
+.learn-toc, .lesson {
+  overflow: auto; overscroll-behavior: contain; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+
+/* the list of lessons */
+.learn-toc {
+  padding: calc(14 * var(--u)) 0;
+  & h3 {
+    padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)); color: var(--ink-3);
+    font-size: calc(10 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  & ol { list-style: none; margin: 0; padding: 0; }
+  & a, & .soon {
+    position: relative; display: flex; align-items: center; gap: calc(8 * var(--u));
+    padding: calc(6 * var(--u)) calc(14 * var(--u)); color: var(--ink); text-decoration: none;
+  }
+  & a:hover { background: var(--hover); }
+  & a:focus-visible { outline-offset: -2px; }
+  & a[aria-current="page"] { background: var(--surface-2); font-weight: 600; }
+  & a[aria-current="page"]::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--accent);
+  }
+  & .soon { color: var(--ink-3); }
+  & .n { width: calc(18 * var(--u)); flex: none; text-align: right; color: var(--ink-3); font: calc(11 * var(--u)) var(--mono); }
+  & .t { flex: 1; min-width: 0; }
+}
+/* done / not done: a filled box with a tick, or an empty box (shape, not only colour) */
+.tick {
+  width: calc(16 * var(--u)); height: calc(16 * var(--u)); flex: none; display: grid; place-items: center;
+  border: 1px solid var(--axis); border-radius: var(--radius); font-size: calc(11 * var(--u)); line-height: 1;
+  &.done { background: var(--good); border-color: var(--good); color: var(--on-accent); font-weight: 700; }
+}
+.learn-progress {
+  display: grid; gap: calc(6 * var(--u)); padding: 0 calc(14 * var(--u)) calc(6 * var(--u));
+  & label { font-weight: 600; }
+  & progress { width: 100%; height: calc(8 * var(--u)); accent-color: var(--accent); }
+  & .muted { font-size: calc(11.5 * var(--u)); }
+}
+
+/* a lesson page: larger text and a comfortable line length */
+.lesson {
+  padding: calc(22 * var(--u)) calc(28 * var(--u)) calc(40 * var(--u));
+  font-size: calc(14.5 * var(--u)); line-height: 1.6;
+  display: grid; grid-template-columns: minmax(0, calc(720 * var(--u))); gap: calc(14 * var(--u));
+  align-content: start;
+  &:focus { outline: none; }
+  & h2 { font-size: calc(24 * var(--u)); line-height: 1.25; text-wrap: balance; }
+  & h3 {
+    display: flex; align-items: center; gap: calc(10 * var(--u)); margin-top: calc(12 * var(--u));
+    color: var(--ink-3); font-size: calc(11 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase;
+    &::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+  }
+  & ol, & ul { margin: 0; padding-left: calc(24 * var(--u)); display: grid; gap: calc(6 * var(--u)); }
+  & ul.plain { list-style: none; padding-left: 0; }
+  & dfn { font-style: normal; font-weight: 600; border-bottom: 1px dotted var(--axis); }
+  & code { word-break: normal; overflow-wrap: anywhere; }
+  & .btn { text-decoration: none; }
+}
+.eyebrow {
+  color: var(--ink-3); font-size: calc(11 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase;
+  font-weight: 600; margin-bottom: calc(6 * var(--u));
+}
+.lead { font-size: calc(17 * var(--u)); line-height: 1.5; }
+.lesson-f {
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(10 * var(--u));
+  margin-top: calc(14 * var(--u)); padding-top: calc(16 * var(--u)); border-top: 1px solid var(--line);
+}
+#lesson-done[aria-pressed="true"] { border-color: var(--good); }
+
+/* diagrams: inline SVG drawn with the theme's colours */
+.diagram {
+  margin: 0; padding: calc(14 * var(--u)); background: var(--page);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  & svg { display: block; width: 100%; height: auto; }
+  & figcaption { margin-top: calc(10 * var(--u)); color: var(--ink-2); font-size: calc(12.5 * var(--u)); }
+}
+.dg-box { fill: var(--surface); stroke: var(--axis); stroke-width: 1.5; }
+.dg-soft { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+.dg-hi { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.dg-fill-in { fill: color-mix(in srgb, var(--series-in) 20%, var(--surface)); stroke: var(--series-in); stroke-width: 1.5; }
+.dg-fill-out { fill: color-mix(in srgb, var(--series-out) 20%, var(--surface)); stroke: var(--series-out); stroke-width: 1.5; }
+.dg-t { fill: var(--ink); font: 600 14px var(--sans); }
+.dg-s { fill: var(--ink-2); font: 12px var(--sans); }
+.dg-m { fill: var(--ink); font: 13px var(--mono); }
+.dg-line { fill: none; stroke: var(--axis); stroke-width: 1.5; }
+.dg-dash { stroke-dasharray: 5 4; }
+.dg-out { fill: none; stroke: var(--series-out); stroke-width: 2; }
+.dg-in { fill: none; stroke: var(--series-in); stroke-width: 2; }
+.dg-head { fill: var(--axis); }
+.dg-head-out { fill: var(--series-out); }
+.dg-head-in { fill: var(--series-in); }
+
+/* the practical, its tasks, and the check questions */
+.practical {
+  padding: calc(4 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u)); background: var(--surface-2);
+  border: 1px solid var(--border); border-left: calc(3 * var(--u)) solid var(--accent); border-radius: var(--radius);
+  display: grid; gap: calc(12 * var(--u));
+}
+.task {
+  display: block; padding: calc(8 * var(--u)) calc(12 * var(--u)); background: var(--surface);
+  border: 1px dashed var(--axis); border-radius: var(--radius);
+  &.done { border-style: solid; border-color: var(--good); }
+}
+.task-state {
+  display: inline-block; margin-right: calc(8 * var(--u)); padding: 0 calc(7 * var(--u));
+  border: 1px solid var(--axis); border-radius: var(--radius); color: var(--ink-2);
+  font-size: calc(10 * var(--u)); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  .task.done & { background: var(--good); border-color: var(--good); color: var(--on-accent); }
+}
+.quiz {
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+  & summary { cursor: pointer; padding: calc(8 * var(--u)) calc(12 * var(--u)); font-weight: 600; }
+  & summary:hover { background: var(--hover); }
+  & > :not(summary) { margin: 0; padding: 0 calc(12 * var(--u)) calc(10 * var(--u)) calc(28 * var(--u)); color: var(--ink-2); }
+}
+
+/* inside a packet (the details panel) */
+.layer {
+  border: 1px solid var(--border); border-radius: var(--radius); margin-top: calc(8 * var(--u));
+  & summary {
+    cursor: pointer; display: flex; align-items: baseline; gap: calc(10 * var(--u));
+    padding: calc(7 * var(--u)) calc(10 * var(--u)); background: var(--surface-2);
+  }
+  & summary b { font: 600 calc(12 * var(--u)) var(--mono); }
+  & summary span { color: var(--ink-2); font-size: calc(12 * var(--u)); }
+  & > p { padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u)); font-size: calc(12 * var(--u)); }
+}
+.field {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 calc(10 * var(--u));
+  width: 100%; padding: calc(5 * var(--u)) calc(10 * var(--u)); text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--line); border-left: 2px solid transparent;
+  & .f-name { color: var(--ink-2); }
+  & .f-val { font: calc(12 * var(--u)) var(--mono); overflow-wrap: anywhere; }
+  & .f-note { grid-column: 1 / -1; color: var(--ink-3); font-size: calc(11.5 * var(--u)); }
+}
+button.field { cursor: pointer; }
+button.field:hover { background: var(--hover); }
+button.field:focus-visible { outline-offset: -2px; }
+button.field[aria-pressed="true"] { background: var(--select); border-left-color: var(--accent); }
+/* the bytes of the pressed field, in the hex box */
+::highlight(packet-field) { background-color: var(--accent-ink); color: var(--on-accent); }
+.hex mark { background: var(--accent-ink); color: var(--on-accent); }
+
+/* Narrow window: show the lesson list or the lesson, not both. */
+@media (max-width: 56em) {
+  .learn { display: flex; flex-direction: column; overflow: auto; }
+  .learn-toc, .lesson { overflow: visible; flex: none; }
+  .lesson { order: -1; }
+  /* a lesson page links back to "All lessons", so the list can step aside */
+  .learn:has(.lesson [href="#learn"]) .learn-toc { display: none; }
+  .lesson { padding: calc(16 * var(--u)); }
 }

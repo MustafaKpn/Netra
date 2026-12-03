@@ -227,14 +227,16 @@ class PcapStreamTests(unittest.TestCase):
 
         pkt = ip4(LOCAL, REMOTE, 6, tcp(50000, 443, 0x02))
         lo = socket.if_nametoindex("lo")
-        sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, lo, 1, 4, 6, b"\0" * 8)
+        sll2 = struct.pack("!HHIHBB8s", 0x0800, 0, lo, 1, 4, 6,
+                           bytes.fromhex("0200000000aa") + b"\0\0")
         size = len(sll2) + len(pkt)
         stream = io.BytesIO(
             struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 1024, 276)
             + struct.pack("<IIII", 1000, 500000, size, size + 400) + sll2 + pkt)
         PcapStreamBackend(Sink(), "test", [])._pump(stream)
-        ts, ifname, pkttype, proto, data, wire = got[0]
+        ts, ifname, pkttype, proto, data, wire, link = got[0]
         self.assertEqual((ts, ifname, pkttype, proto), (1000.5, "lo", 4, 0x0800))
+        self.assertEqual(link.hex(), "0200000000aa")     # the sender's MAC address
         self.assertEqual((data, wire), (pkt, len(pkt) + 400))
 
 
@@ -278,7 +280,7 @@ class HelperTests(unittest.TestCase):
 
         PcapStreamBackend(Sink(), "test", [])._pump(io.BytesIO(out.getvalue()))
         self.assertEqual(len(got), 1)
-        _ts, ifname, pkttype, proto, data, wire = got[0]
+        _ts, ifname, pkttype, proto, data, wire, _link = got[0]
         self.assertEqual((ifname, pkttype, proto, data, wire),
                          ("lo", 0, 0x0800, pkt, len(pkt)))
 

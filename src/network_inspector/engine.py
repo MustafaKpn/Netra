@@ -51,7 +51,7 @@ class Flow:
     __slots__ = ("id", "key", "ip", "started", "last", "iface", "transport",
                  "service", "lport", "rport", "initiator", "proc", "host", "cc",
                  "bytes_in", "bytes_out", "pkts_in", "pkts_out", "call_id",
-                 "dirty", "closing", "new")
+                 "dirty", "closing", "new", "lab")
 
     def __init__(self, flow_id, key, ip, ts, iface, transport, lport, rport,
                  initiator):
@@ -65,6 +65,7 @@ class Flow:
         self.dirty = True        # has unsaved changes
         self.closing = False     # FIN/RST seen, or the connection left the table
         self.new = False         # the address had never been seen before
+        self.lab = 0             # run number of a lesson scenario: never saved
 
     def idle_limit(self) -> int:
         if self.closing:
@@ -176,8 +177,18 @@ class Engine:
         return True
 
     # ------------------------------------------------------------ capture input
-    def on_packet(self, ts, ifname, pkttype, ethertype, data, wire_len):
-        """Called by the capture backend for every packet."""
+    def on_packet(self, ts, ifname, pkttype, ethertype, data, wire_len,
+                  link=b"", lab=False):
+        """Called by the capture backend for every packet.
+
+        ``link`` is the sender's hardware (MAC) address when the capture
+        knows it. ``lab`` is the run number of a lesson scenario, for
+        practice traffic: it is shown in the live list but never counted or
+        saved.
+        """
+        if lab:
+            return self._on_lab_packet(ts, ifname, pkttype, ethertype, data,
+                                       wire_len, link, int(lab))
         packet = decode(ethertype, data, wire_len)
         if packet is None:
             return
@@ -207,7 +218,17 @@ class Engine:
             direction = "out"
         else:
             direction = "in"
-        self._record(ts, ifname, direction, packet, data)
+        self._record(ts, ifname, direction, packet, data,
+                     (ethertype, pkttype, bytes(link)))
+
+    def _on_lab_packet(self, ts, ifname, pkttype, ethertype, data, wire_len, link,
+                       run):
+        packet = decode(ethertype, data, wire_len)
+        if packet is None:
+            return
+        direction = "out" if pkttype == PACKET_OUTGOING else "in"
+        self._record(ts, ifname, direction, packet, data,
+                     (ethertype, pkttype, bytes(link)), lab=run)
 
     def on_connection(self, ts, transport, lip, lport, rip, rport, existing=False,
                       closed=False):
@@ -233,7 +254,7 @@ class Engine:
             "info": "Connection already open" if existing else "Connection opened",
         }
         direction = "local" if rip in local_ips else "out"
-        self._record(ts, ifname, direction, packet, b"")
+        self._record(ts, ifname, direction, packet, b"", None)
 
     def _learn_hostnames(self, answers):
         """Remember ip -> name from DNS answers so rows can show names."""
@@ -245,7 +266,7 @@ class Engine:
             hosts.popitem(last=False)
 
     # ------------------------------------------------------------ recording
-    def _record(self, ts, ifname, direction, packet, data):
+    def _record(self, ts, ifname, direction, packet, data, frame, lab=0):
         """Account for one packet everywhere it matters."""
         transport, length = packet["transport"], packet["len"]
         if direction == "in":
@@ -257,14 +278,17 @@ class Engine:
 
         with self.lock:
             flow, outgoing = self._flow_for(ts, ifname, direction, transport,
-                                            local, remote)
+                                            local, remote, lab)
+            flow.lab = lab
             self._update_flow(flow, ts, packet, outgoing, length)
-            self._update_address(flow, ts, ifname, outgoing, length)
-            self._update_bucket(flow, ts, ifname, outgoing, length)
-            self._update_speed(ts, outgoing, length)
-            self._append_row(flow, ts, ifname, direction, packet, data)
+            if not lab:                 # practice traffic is never counted
+                self._update_address(flow, ts, ifname, outgoing, length)
+                self._update_bucket(flow, ts, ifname, outgoing, length)
+                self._update_speed(ts, outgoing, length)
+            self._append_row(flow, ts, ifname, direction, packet, data, frame)
 
-    def _flow_for(self, ts, ifname, direction, transport, local, remote):
+    def _flow_for(self, ts, ifname, direction, transport, local, remote,
+                  lab=False):
         """Find the flow this packet belongs to, creating it if needed.
 
         Returns (flow, outgoing). ``outgoing`` is True when the packet travels
@@ -285,6 +309,9 @@ class Engine:
         self.flow_seq += 1
         flow = Flow(self.flow_seq, key, ip, ts, ifname, transport, local[1],
                     remote[1], "out" if outgoing else "in")
+        if lab:
+            self.flows[key] = flow
+            return flow, outgoing
         where = geo.lookup(ip)
         # "ZZ" = on the internet but country unknown; "" = not on the internet
         flow.cc = where["country"] or ("ZZ" if where["scope"] == "public" else "")
@@ -362,7 +389,7 @@ class Engine:
         current[2 if outgoing else 1] += length
         current[3] += 1
 
-    def _append_row(self, flow, ts, ifname, direction, packet, data):
+    def _append_row(self, flow, ts, ifname, direction, packet, data, frame):
         self.seq += 1
         row = {
             "id": self.seq, "ts": ts, "if": ifname, "dir": direction,
@@ -374,10 +401,12 @@ class Engine:
         }
         if flow.new:
             row["new"] = 1
+        if flow.lab:
+            row["lab"] = flow.lab
         mark = self.marks.get(flow.ip)
         if mark:
             row["label"], row["watched"] = mark[0], int(mark[1])
-        self.ring.append((row, bytes(data[:RAW_PREVIEW])))
+        self.ring.append((row, bytes(data[:RAW_PREVIEW]), frame))
 
     def _changes_for(self, ip, ts) -> AddressChanges:
         acc = self.addr_acc.get(ip)
@@ -416,14 +445,18 @@ class Engine:
             return rows, newest, (newest - cursor) - take
 
     def packet(self, row_id: int):
-        """One row plus the first bytes of its packet, or None if it has left memory."""
+        """One row, the first bytes of its packet, and its frame facts.
+
+        The frame facts are (ethertype, packet type, sender MAC), or None in
+        limited mode. Returns None if the packet has left memory.
+        """
         with self.lock:
             if not self.ring:
                 return None
             index = row_id - self.ring[0][0]["id"]
             if 0 <= index < len(self.ring):
-                row, raw = self.ring[index]
-                return dict(row), raw
+                row, raw, frame = self.ring[index]
+                return dict(row), raw, frame
         return None
 
     def flows_snapshot(self, limit: int = 500) -> list[dict]:

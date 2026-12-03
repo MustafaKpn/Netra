@@ -57,6 +57,26 @@ export function fmtDuration(seconds) {
   return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
 }
 
+/**
+ * Where bytes [start, end) sit in the text made by hexDump(), as character
+ * ranges [from, to): one for the hex digits and one for the printable text
+ * on every line the bytes touch. `total` is the number of bytes in the dump.
+ */
+export function hexSpans(start, end, total) {
+  const LINE = 72, HEX_AT = 6, TEXT_AT = 55;   // layout of one hexDump() line
+  const spans = [];
+  end = Math.min(end, total);
+  for (let line = Math.floor(start / 16); line * 16 < end; line++) {
+    const first = Math.max(start, line * 16) - line * 16;
+    const last = Math.min(end, line * 16 + 16) - line * 16 - 1;
+    if (last < first) continue;
+    const at = line * LINE;
+    spans.push([at + HEX_AT + first * 3, at + HEX_AT + last * 3 + 2]);
+    spans.push([at + TEXT_AT + first, at + TEXT_AT + last + 1]);
+  }
+  return spans;
+}
+
 /** Offset + hex + printable text, 16 bytes per line, from a hex string. */
 export function hexDump(hex) {
   const lines = [];

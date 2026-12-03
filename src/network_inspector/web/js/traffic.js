@@ -65,7 +65,7 @@ function setFilter(text, iface = '') {
 
 /** Add newly seen interfaces, protocols and countries to the dropdowns. */
 function rememberValues(row) {
-  if (row.if && !seen.iface.has(row.if)) { seen.iface.add(row.if); emit('interface-seen', row.if); }
+  if (row.if && !row.lab && !seen.iface.has(row.if)) { seen.iface.add(row.if); emit('interface-seen', row.if); }
   if (row.svc && !seen.service.has(row.svc)) { seen.service.add(row.svc); addOption($('#f-svc'), row.svc, row.svc); }
   if (row.cc && row.cc !== 'ZZ' && !seen.country.has(row.cc)) {
     seen.country.add(row.cc);
