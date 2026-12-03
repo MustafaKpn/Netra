@@ -3,6 +3,29 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.1
+
+### Changed
+
+- **New colours, with more contrast.** Dark is now a deep slate blue with
+  off-white text instead of near-black; light is white panels on a pale grey
+  page. Panels stand out from the page, secondary text and small labels are
+  brighter, and buttons and fields have a clearly visible outline.
+- Every colour pair is measured: text is at least 7:1 against its background,
+  small labels and links at least 4.5:1, and control outlines, chart lines,
+  icons and the focus ring at least 3:1. In the light theme the orange "sent"
+  series is darker, so it no longer falls below 3:1.
+- The interface follows the system's "more contrast" setting and forced
+  colours (for example Windows High Contrast).
+- Scrollbars have their normal width again, so they are easier to grab, and
+  selected text uses the accent colour.
+
+### Fixed
+
+- The "Back to lesson" strip appeared on other screens after merely opening a
+  lesson. It now appears only once you press a button in the lesson's
+  practical.
+
 ## 1.4.0
 
 ### Added

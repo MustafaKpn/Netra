@@ -15,6 +15,7 @@
      9. Details panel, settings dialog, tooltip, toast
     10. Small screens and motion preferences
     11. Learn: lessons, diagrams, and the inside of a packet
+    12. Contrast preferences and forced colours
 */
 
 /* ------------------------------------------------------------ 1. tokens */
@@ -25,32 +26,47 @@
   &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
   &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 
-  /* light-dark(light value, dark value) picks by the active colour scheme */
-  --page: light-dark(#eef0f3, #07090b);
-  --surface: light-dark(#fafbfc, #0d1013);
-  --surface-2: light-dark(#f0f2f5, #13171b);
-  --ink: light-dark(#14181d, #e6eaee);
-  --ink-2: light-dark(#55606b, #8d98a4);
-  --ink-3: light-dark(#66707b, #7d8893);        /* small labels: still 4.5:1 or better */
-  --line: light-dark(#e3e6eb, #1a2025);          /* hairlines between rows */
-  --border: light-dark(#cfd5dc, #252d35);        /* outlines of boxes and controls */
-  --axis: light-dark(#b4bcc5, #3a444e);
-  --hover: light-dark(rgb(20 24 29 / 0.045), rgb(230 234 238 / 0.05));
-  --select: light-dark(rgb(37 125 224 / 0.10), rgb(51 140 237 / 0.16));
-  --accent: light-dark(#257de0, #338ced);
-  --accent-ink: light-dark(#1757ac, #84b9f3);    /* accent used as text */
-  --on-accent: light-dark(#ffffff, #05080b);
-  --shadow: light-dark(0 calc(10 * var(--u)) calc(30 * var(--u)) rgb(20 24 29 / 0.14), 0 calc(10 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / 0.6));
+  /* The palette. light-dark(light value, dark value) picks by the active
+     colour scheme.
 
-  /* chart series: received is always blue, sent is always orange */
-  --series-in: light-dark(#257de0, #338ced);
-  --series-out: light-dark(#f47230, #e76624);
+     Dark is a deep slate blue, never pure black, with off-white text: strong
+     contrast without the glare of white on black. Light is white panels on a
+     pale grey page. Higher layers are lighter in dark and whiter in light, so
+     panels read as sitting on top of the page.
+
+     Every pair below is measured (WCAG contrast ratio):
+       text (--ink, --ink-2) on any background      7:1 or better
+       small labels (--ink-3), links (--accent-ink)  4.5:1 or better
+       control outlines (--edge), chart lines, icons, focus ring  3:1 or better
+     --line and --border only separate things that are also separated by
+     space or position, so they are allowed to be quiet. */
+  --page: light-dark(#f2f4f8, #0e131f);
+  --surface: light-dark(#ffffff, #161c2a);
+  --surface-2: light-dark(#edf0f5, #1e2536);
+  --ink: light-dark(#111827, #e9edf5);
+  --ink-2: light-dark(#3f4959, #b7c0d3);
+  --ink-3: light-dark(#566174, #96a1b9);         /* small labels */
+  --line: light-dark(#dfe4ec, #2a3348);          /* hairlines between rows */
+  --border: light-dark(#c3cbd8, #3a4560);        /* outlines of panels */
+  --edge: light-dark(#7a8597, #6b7894);          /* outlines of buttons and fields */
+  --axis: light-dark(#7a8597, #5d6985);          /* chart axes, diagram lines, scrollbars */
+  --hover: light-dark(rgb(17 24 39 / 0.05), rgb(233 237 245 / 0.06));
+  --select: light-dark(rgb(29 111 224 / 0.12), rgb(94 164 255 / 0.20));
+  --accent: light-dark(#1d6fe0, #5ea4ff);
+  --accent-ink: light-dark(#1556b3, #8fbfff);    /* accent used as text, and as a filled button */
+  --on-accent: light-dark(#ffffff, #0b1220);
+  --shadow: light-dark(0 calc(10 * var(--u)) calc(30 * var(--u)) rgb(17 24 39 / 0.16), 0 calc(10 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / 0.55));
+
+  /* chart series: received is always blue, sent is always orange (a pair
+     that stays distinct for colour-blind readers) */
+  --series-in: light-dark(#1d6fe0, #55a0fb);
+  --series-out: light-dark(#cf5408, #ff8b3e);
 
   /* status */
-  --good: light-dark(#0a8f1f, #0aac23);
-  --amber: light-dark(#c98a00, #fbb315);
-  --amber-bg: light-dark(#fff7e0, #1d1705);
-  --amber-ink: light-dark(#6b4a00, #fbd36b);
+  --good: light-dark(#12803a, #3fcf6b);
+  --amber: light-dark(#a86a00, #f5b83d);
+  --amber-bg: light-dark(#fff5d9, #2a2110);
+  --amber-ink: light-dark(#5f4200, #ffd88a);
 
   /* Sizes. --u is one design unit: 1px at the browser's default text size and
      the "Normal" setting. Every length below is written as calc(N * var(--u)),
@@ -70,7 +86,8 @@
 }
 
 /* ------------------------------------------------------------ 2. base */
-* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--axis) transparent; }
+* { box-sizing: border-box; scrollbar-color: var(--axis) transparent; }
+::selection { background: var(--accent-ink); color: var(--on-accent); }
 html, body { height: 100%; margin: 0; }
 body {
   background: var(--page); color: var(--ink);
@@ -123,7 +140,7 @@ kbd {
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: calc(8 * var(--u));
   height: var(--control-h); padding: 0 calc(14 * var(--u)); white-space: nowrap; cursor: pointer;
-  border: 1px solid var(--border); border-radius: var(--radius);
+  border: 1px solid var(--edge); border-radius: var(--radius);
   background: var(--surface); color: var(--ink);
   &:hover { border-color: var(--accent); background: var(--select); }
   &:active { background: var(--surface-2); }
@@ -158,8 +175,8 @@ kbd {
 }
 input[type=search], input[type=text], select {
   height: var(--control-h); padding: 0 calc(10 * var(--u)); line-height: normal;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  &:hover { border-color: var(--axis); }
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--radius);
+  &:hover { border-color: var(--ink-2); }
   &:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 }
 input[type=search] {
@@ -176,7 +193,7 @@ select { max-width: calc(142 * var(--u)); cursor: pointer; }
 
 /* segmented buttons: joined cells; the pressed one gets an underline as well as a tint */
 .seg {
-  display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius);
+  display: inline-flex; border: 1px solid var(--edge); border-radius: var(--radius);
   background: var(--surface);
   & button {
     height: calc(var(--control-h) - 2px); padding: 0 calc(12 * var(--u)); cursor: pointer;
@@ -802,4 +819,36 @@ button.field[aria-pressed="true"] { background: var(--select); border-left-color
   /* a lesson page links back to "All lessons", so the list can step aside */
   .learn:has(.lesson [href="#learn"]) .learn-toc { display: none; }
   .lesson { padding: calc(16 * var(--u)); }
+}
+
+/* ------------------------------------------------------------ 12. contrast preferences */
+/* For people who ask their system for more contrast: quiet lines become
+   strong ones and secondary text becomes primary. The defaults above already
+   meet the usual minimums; this goes further. */
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--border);
+    --border: var(--edge);
+    --edge: var(--ink-2);
+    --axis: var(--ink-2);
+    --ink-2: var(--ink);
+    --ink-3: light-dark(#3f4959, #b7c0d3);
+  }
+}
+/* Forced colours (for example Windows High Contrast): the system replaces
+   our colours, so hand it the matching system colours and keep states
+   visible with outlines instead of tints. */
+@media (forced-colors: active) {
+  :root {
+    --page: Canvas; --surface: Canvas; --surface-2: Canvas;
+    --ink: CanvasText; --ink-2: CanvasText; --ink-3: CanvasText;
+    --line: CanvasText; --border: CanvasText; --edge: ButtonText; --axis: CanvasText;
+    --accent: Highlight; --accent-ink: LinkText; --on-accent: HighlightText;
+    --series-in: Highlight; --series-out: CanvasText;
+    --good: CanvasText; --amber: CanvasText; --amber-bg: Canvas; --amber-ink: CanvasText;
+    --hover: transparent; --select: transparent;
+  }
+  .trow.sel, .nav[aria-current="page"], [aria-pressed="true"], .learn-toc a[aria-current="page"] {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
 }

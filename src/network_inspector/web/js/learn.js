@@ -19,6 +19,7 @@ const state = {
   done: new Set(),      // ids of finished lessons
   tasks: new Set(),     // "lesson-id/task-id" of finished tasks
   current: null,        // the lesson on screen
+  practical: false,     // a practical button of that lesson was pressed
   loaded: false,
 };
 
@@ -91,6 +92,7 @@ async function showLesson(id) {
   } catch (err) { toast(err.message); showHome(); return; }
 
   state.current = lesson;
+  state.practical = false;
   const after = state.lessons.find((item) => item.number > lesson.number && item.ready);
   page.innerHTML = `
     <header class="lesson-h">
@@ -161,6 +163,7 @@ function checkTask(row) {
 async function runAction(button) {
   const action = parseAction(button.dataset.do);
   if (!action) return;
+  state.practical = true;          // from here on, the lesson bar follows the learner
   if (action.kind === 'view') { emit('show-view', action.value); return; }
   if (action.kind === 'filter') { emit('set-filter', action.value); return; }
   button.disabled = true;
@@ -175,7 +178,7 @@ async function runAction(button) {
 /** The strip shown on other screens while a lesson is under way. */
 function updateBar() {
   const lesson = state.current;
-  bar.hidden = !lesson || app.view === 'learn';
+  bar.hidden = !lesson || !state.practical || app.view === 'learn';
   if (bar.hidden) return;
   const task = openTasks()[0];
   $('#lesson-bar-text').innerHTML = `<b>Lesson ${lesson.number}: ${esc(lesson.title)}.</b> ${

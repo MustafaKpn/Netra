@@ -192,6 +192,11 @@ The message names are listed at the top of `js/state.js`.
   `--u` is one pixel at the default text size. Changing the text size (or the
   browser's font size) scales the whole interface. Scripts that measure
   things use `app.unit` for the same factor.
+- **Colours are measured.** Every colour is a token in section 1 of
+  `style.css`. Text is at least 7:1 against its background, small labels and
+  links 4.5:1, and control outlines, chart lines and icons 3:1. Check the
+  ratio before changing a token; `--line` and `--border` are the only quiet
+  ones, because they separate things that space already separates.
 - **Colour is never the only signal.** The current section has a bar, pressed
   buttons an underline, received/sent a legend and arrows.
 - **Only draw what is visible.** The packet list renders about forty rows no
