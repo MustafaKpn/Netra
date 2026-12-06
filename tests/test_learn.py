@@ -16,13 +16,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from network_inspector import decode, scenarios  # noqa: E402
-from network_inspector.dissect import dissect  # noqa: E402
-from network_inspector.engine import Engine  # noqa: E402
-from network_inspector.store import Store  # noqa: E402
+from netra import decode, scenarios  # noqa: E402
+from netra.dissect import dissect  # noqa: E402
+from netra.engine import Engine  # noqa: E402
+from netra.store import Store  # noqa: E402
 from test_features import ApiTests, FakeMonitor  # noqa: E402
 
-LEARN = Path(__file__).resolve().parents[1] / "src/network_inspector/web/learn"
+LEARN = Path(__file__).resolve().parents[1] / "src/netra/web/learn"
 
 
 def infos(name):

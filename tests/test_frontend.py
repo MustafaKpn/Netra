@@ -6,7 +6,7 @@ import re
 import unittest
 from pathlib import Path
 
-WEB = Path(__file__).resolve().parents[1] / "src/network_inspector/web"
+WEB = Path(__file__).resolve().parents[1] / "src/netra/web"
 CSS = (WEB / "style.css").read_text()
 HTML = (WEB / "index.html").read_text()
 TOKENS, RULES = CSS.split("/* ------------------------------------------------------------ 2. base */")

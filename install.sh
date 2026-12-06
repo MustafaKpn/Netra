@@ -1,5 +1,5 @@
 #!/bin/sh
-# Network Inspector installer.
+# Netra installer.
 #
 #   ./install.sh              install for everyone on this computer (asks for your password)
 #   ./install.sh --user       install just for you, no password needed
@@ -17,16 +17,19 @@ MODE=${1:-auto}
 APP=""
 
 uninstall() {
-    say "Removing Network Inspector"
-    if have dpkg && dpkg -s network-inspector >/dev/null 2>&1; then
-        sudo apt-get remove -y network-inspector
+    say "Removing Netra"
+    # "network-inspector" is the name this app had before version 2.0
+    for pkg in netra network-inspector; do
+        if have dpkg && dpkg -s "$pkg" >/dev/null 2>&1; then
+            sudo apt-get remove -y "$pkg"
+        fi
+    done
+    if have pipx && pipx list 2>/dev/null | grep -q "netra"; then
+        pipx uninstall netra
     fi
-    if have pipx && pipx list 2>/dev/null | grep -q "network-inspector"; then
-        pipx uninstall network-inspector
-    fi
-    rm -f "$HOME/.local/share/applications/network-inspector.desktop" \
-          "$HOME/.local/share/icons/hicolor/scalable/apps/network-inspector.svg"
-    echo "Done. Your saved data is still in ~/.local/share/network-inspector"
+    rm -f "$HOME/.local/share/applications/netra.desktop" \
+          "$HOME/.local/share/icons/hicolor/scalable/apps/netra.svg"
+    echo "Done. Your saved data is still in ~/.local/share/netra"
     echo "Delete that folder too if you want everything gone."
 }
 
@@ -37,7 +40,7 @@ install_deb() {
     # --reinstall: without it apt skips a package whose version number is
     # already installed, even when the files inside it are newer.
     sudo apt-get install -y --reinstall "./$DEB"
-    APP=/usr/bin/network-inspector
+    APP=/usr/bin/netra
 }
 
 install_user() {
@@ -56,18 +59,18 @@ install_user() {
     # menu entry and icon
     mkdir -p "$HOME/.local/share/applications" \
              "$HOME/.local/share/icons/hicolor/scalable/apps"
-    cp packaging/network-inspector.desktop "$HOME/.local/share/applications/"
-    cp src/network_inspector/web/icon.svg \
-       "$HOME/.local/share/icons/hicolor/scalable/apps/network-inspector.svg"
+    cp packaging/netra.desktop "$HOME/.local/share/applications/"
+    cp src/netra/web/icon.svg \
+       "$HOME/.local/share/icons/hicolor/scalable/apps/netra.svg"
     BIN=${PIPX_BIN_DIR:-$HOME/.local/bin}
-    APP=$BIN/network-inspector
+    APP=$BIN/netra
     case ":$PATH:" in
         *":$BIN:"*) ;;
         *) echo "NOTE: $BIN is not on your PATH yet (logging out and back in usually fixes it)." ;;
     esac
-    if [ -x /usr/bin/network-inspector ]; then
+    if [ -x /usr/bin/netra ]; then
         echo "NOTE: a system-wide copy is also installed and may start instead of this one."
-        echo "      Remove it with: sudo apt remove network-inspector"
+        echo "      Remove it with: sudo apt remove netra"
     fi
 }
 
@@ -85,8 +88,8 @@ say "Checking your setup"
 if [ -x "${APP:-}" ]; then
     "$APP" --doctor || true
 else
-    PYTHONPATH=src python3 -m network_inspector --doctor || true
+    PYTHONPATH=src python3 -m netra --doctor || true
 fi
 
-say "Installed. Start it from your applications menu, or run: network-inspector"
-echo "No capture permission yet? Try it with sample data first: network-inspector --demo"
+say "Installed. Start it from your applications menu, or run: netra"
+echo "No capture permission yet? Try it with sample data first: netra --demo"

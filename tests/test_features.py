@@ -17,11 +17,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from network_inspector import demo, updater  # noqa: E402
-from network_inspector.app import App  # noqa: E402
-from network_inspector.doctor import run_doctor  # noqa: E402
-from network_inspector.engine import Engine  # noqa: E402
-from network_inspector.store import Store  # noqa: E402
+from netra import demo, updater  # noqa: E402
+from netra.app import App  # noqa: E402
+from netra.doctor import run_doctor  # noqa: E402
+from netra.engine import Engine  # noqa: E402
+from netra.store import Store  # noqa: E402
 
 LOCAL, REMOTE = "192.168.1.10", "8.8.8.8"
 
@@ -148,7 +148,7 @@ class DoctorTests(unittest.TestCase):
 class UpdaterTests(unittest.TestCase):
     """The updater is tested against a fake GitHub; no network is used."""
 
-    PREFIX = "https://github.com/MustafaKpn/network-inspector/releases/download/v9.0.0/"
+    PREFIX = "https://github.com/MustafaKpn/netra/releases/download/v9.0.0/"
 
     def release(self, files, tag="v9.0.0"):
         import hashlib
@@ -174,12 +174,12 @@ class UpdaterTests(unittest.TestCase):
 
     def test_install_kind(self):
         kind = updater.install_kind
-        self.assertEqual(kind(Path("/usr/lib/python3/dist-packages/network_inspector")), "deb")
-        self.assertEqual(kind(Path("/home/u/.local/share/pipx/venvs/network-inspector"
-                                   "/lib/python3.12/site-packages/network_inspector")), "pipx")
+        self.assertEqual(kind(Path("/usr/lib/python3/dist-packages/netra")), "deb")
+        self.assertEqual(kind(Path("/home/u/.local/share/pipx/venvs/netra"
+                                   "/lib/python3.12/site-packages/netra")), "pipx")
         self.assertEqual(kind(Path("/home/u/.local/lib/python3.12/site-packages"
-                                   "/network_inspector")), "pip")
-        self.assertEqual(kind(Path("/home/u/code/network-inspector/src/network_inspector")),
+                                   "/netra")), "pip")
+        self.assertEqual(kind(Path("/home/u/code/netra/src/netra")),
                          "source")
 
     def test_check_update_reports_both_outcomes(self):
@@ -191,8 +191,8 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn("newest version", out.getvalue())
 
     def test_picks_the_right_file_and_verifies_it(self):
-        files = {"network-inspector_9.0.0_all.deb": b"deb-bytes",
-                 "network_inspector-9.0.0-py3-none-any.whl": b"wheel-bytes"}
+        files = {"netra_9.0.0_all.deb": b"deb-bytes",
+                 "netra-9.0.0-py3-none-any.whl": b"wheel-bytes"}
         fetch = self.release(files)
         release = updater.latest_release(fetch)
         self.assertTrue(updater.pick_asset(release["assets"], "deb")["name"].endswith(".deb"))
@@ -268,7 +268,7 @@ class ApiTests(unittest.TestCase):
         if chosen:
             send["Cookie"] = chosen
         if body is not None:
-            send["X-Requested-With"] = "network-inspector"
+            send["X-Requested-With"] = "netra"
             send["Content-Type"] = "application/json"
             send.update(headers or {})
         conn.request(method, path, json.dumps(body) if body is not None else None, send)

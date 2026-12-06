@@ -4,7 +4,7 @@
 Usage:
     python3 tools/screenshots.py [output-dir]          # default: docs/screenshots
 
-It starts `network-inspector --demo` on a spare port, renders each screen
+It starts `netra --demo` on a spare port, renders each screen
 off-screen with WebKitGTK (no window appears), and writes PNG files.
 Needs: python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1.
 """
@@ -49,7 +49,7 @@ STEPS = [
 def start_demo():
     env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), PYTHONUNBUFFERED="1")
     proc = subprocess.Popen(
-        [sys.executable, "-m", "network_inspector", "--demo", "--no-open", "--port", "0"],
+        [sys.executable, "-m", "netra", "--demo", "--no-open", "--port", "0"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
     deadline = time.time() + 20
     while time.time() < deadline:

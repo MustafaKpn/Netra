@@ -31,7 +31,7 @@ MAX_POST_BYTES = 65536
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "NetworkInspector"
+    server_version = "Netra"
     app = None  # set by make_server
 
     def log_message(self, *args):  # quiet
@@ -77,7 +77,7 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
         path = url.path
         if path == "/api/ping":
-            return self._json({"app": "network-inspector", "version": __version__})
+            return self._json({"app": "netra", "version": __version__})
         if path == "/" and "token" in q:
             if hmac.compare_digest(q["token"], self.app.token):
                 return self._send(302, b"", extra={
@@ -109,7 +109,7 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         if not self._host_ok() or not self._authed():
             return self._error(403, "forbidden")
-        if self.headers.get("X-Requested-With") != "network-inspector":
+        if self.headers.get("X-Requested-With") != "netra":
             return self._error(403, "missing request header")
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -315,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
                 else self.app.store.export_addresses())
         stamp = time.strftime("%Y-%m-%d-%H%M%S")
         folder = _downloads_dir()
-        path = folder / f"network-inspector-{what}-{stamp}.{fmt}"
+        path = folder / f"netra-{what}-{stamp}.{fmt}"
         if fmt == "json":
             text = json.dumps(rows, indent=1)
         else:

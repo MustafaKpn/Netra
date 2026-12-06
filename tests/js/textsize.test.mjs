@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEXT_SCALES, DEFAULT_SCALE, nearestScale, stepScale, unitPx }
-  from '../../src/network_inspector/web/js/textsize.js';
+  from '../../src/netra/web/js/textsize.js';
 
 test('the steps are sorted and include Normal', () => {
   assert.deepEqual([...TEXT_SCALES].sort((a, b) => a - b), TEXT_SCALES);

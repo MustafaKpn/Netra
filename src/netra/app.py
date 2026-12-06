@@ -21,8 +21,18 @@ WEB_DIR = Path(__file__).parent / "web"
 
 
 def data_dir() -> Path:
-    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / "network-inspector"
+    base = Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share"))
+    folder = base / "netra"
+    # The app was called Network Inspector before 2.0. Carry its saved data
+    # over once, by renaming the folder, so nothing is lost and nothing is
+    # left behind. If that fails the old folder stays where it is, untouched.
+    old = base / "network-inspector"
+    if not folder.exists() and old.is_dir() and not old.is_symlink():
+        try:
+            old.rename(folder)
+        except OSError:
+            pass
+    return folder
 
 
 def load_token(folder: Path) -> str:
@@ -45,7 +55,7 @@ def load_token(folder: Path) -> str:
 def already_running(port: int) -> bool:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/ping", timeout=1) as r:
-            return json.load(r).get("app") == "network-inspector"
+            return json.load(r).get("app") == "netra"
     except Exception:  # noqa: BLE001
         return False
 
@@ -62,7 +72,7 @@ class App:
         self._temp_dir = None
         if self.demo:
             # sample data never mixes with (or overwrites) the real database
-            self._temp_dir = tempfile.mkdtemp(prefix="network-inspector-demo-")
+            self._temp_dir = tempfile.mkdtemp(prefix="netra-demo-")
             folder = Path(self._temp_dir)
         else:
             folder = Path(args.data_dir) if args.data_dir else data_dir()
@@ -125,9 +135,9 @@ def run_window(app: App) -> bool:
     if not Gtk.init_check()[0]:
         return False
 
-    GLib.set_prgname("network-inspector")
-    GLib.set_application_name("Network Inspector")
-    win = Gtk.Window(title="Network Inspector")
+    GLib.set_prgname("netra")
+    GLib.set_application_name("Netra")
+    win = Gtk.Window(title="Netra")
     win.set_default_size(1400, 880)
     try:
         win.set_icon_from_file(str(WEB_DIR / "icon.svg"))
@@ -165,7 +175,7 @@ def run_window(app: App) -> bool:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
-        prog="network-inspector",
+        prog="netra",
         description="See what your computer is talking to, live.")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT,
                         help=f"local port for the UI (default {DEFAULT_PORT})")
@@ -189,7 +199,7 @@ def main(argv=None) -> int:
     parser.add_argument("--yes", action="store_true",
                         help="with --update: install without asking first")
     parser.add_argument("--version", action="version",
-                        version=f"network-inspector {__version__}")
+                        version=f"netra {__version__}")
     args = parser.parse_args(argv)
 
     if args.doctor:
@@ -203,7 +213,7 @@ def main(argv=None) -> int:
     if not args.demo and already_running(args.port):
         folder = Path(args.data_dir) if args.data_dir else data_dir()
         url = f"http://127.0.0.1:{args.port}/?token={load_token(folder)}"
-        print("Network Inspector is already running; opening it.")
+        print("Netra is already running; opening it.")
         if not args.no_open:
             webbrowser.open(url)
         else:
@@ -213,13 +223,13 @@ def main(argv=None) -> int:
     try:
         app = App(args)
     except OSError as exc:
-        print(f"network-inspector: cannot start on port {args.port}: {exc}\n"
-              f"Try: network-inspector --port 0   (picks a free port)",
+        print(f"netra: cannot start on port {args.port}: {exc}\n"
+              f"Try: netra --port 0   (picks a free port)",
               file=sys.stderr)
         return 1
     app.start()
     status = app.capture.status()
-    print(f"Network Inspector {__version__}  -  {status['label']}")
+    print(f"Netra {__version__}  -  {status['label']}")
     if status["message"]:
         print(f"  note: {status['message']}")
     if not app.demo:

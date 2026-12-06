@@ -129,7 +129,7 @@ export function initSettings(info) {
   $('#set-clear').addEventListener('click', (event) => clearSavedData(event.target));
   $('#set-quit').addEventListener('click', async () => {
     await api('/api/quit', {}).catch(() => {});
-    document.body.innerHTML = '<div class="empty">Network Inspector has stopped. You can close this tab.</div>';
+    document.body.innerHTML = '<div class="empty">Netra has stopped. You can close this tab.</div>';
   });
 
   // closedby="any" lets a click outside close the dialog. Browsers without it

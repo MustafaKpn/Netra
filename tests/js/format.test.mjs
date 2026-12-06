@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtBytes, fmtRate, fmtNum, fmtAgo, fmtDuration, hexDump } from '../../src/network_inspector/web/js/format.js';
+import { fmtBytes, fmtRate, fmtNum, fmtAgo, fmtDuration, hexDump } from '../../src/netra/web/js/format.js';
 
 test('fmtBytes uses decimal units and three significant digits', () => {
   assert.equal(fmtBytes(0), '0 B');

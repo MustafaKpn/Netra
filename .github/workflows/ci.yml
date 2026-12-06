@@ -34,7 +34,7 @@ jobs:
           node-version: 22
       - run: node --test tests/js/*.mjs
       - name: Syntax-check every script
-        run: for f in src/network_inspector/web/*.js src/network_inspector/web/js/*.js; do node --check "$f"; done
+        run: for f in src/netra/web/*.js src/netra/web/js/*.js; do node --check "$f"; done
 
   package:
     name: Build and try the packages
@@ -56,10 +56,10 @@ jobs:
       - name: Install the .deb on a clean machine and start it
         run: |
           sudo apt-get update
-          sudo apt-get install -y ./dist/network-inspector_*_all.deb
-          network-inspector --version
-          network-inspector --doctor || true
-          network-inspector --demo --no-open --port 8642 &
+          sudo apt-get install -y ./dist/netra_*_all.deb
+          netra --version
+          netra --doctor || true
+          netra --demo --no-open --port 8642 &
           sleep 4
           curl --fail --silent http://127.0.0.1:8642/api/ping
       - uses: actions/upload-artifact@v4

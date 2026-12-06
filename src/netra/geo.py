@@ -33,7 +33,7 @@ class RangeDB:
                 self.v6 = self._cols(fh, "Q", head["v6"])
             self.ok = True
         except (OSError, ValueError, KeyError) as exc:  # missing/corrupt data file
-            print(f"network-inspector: geo data {path.name} unavailable: {exc}",
+            print(f"netra: geo data {path.name} unavailable: {exc}",
                   file=sys.stderr)
 
     @staticmethod

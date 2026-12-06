@@ -8,7 +8,7 @@ help:
 	@echo "make demo         start with made-up sample traffic"
 	@echo "make doctor       check this computer's setup"
 	@echo "make test         run all tests (Python and JavaScript)"
-	@echo "make deb          build dist/network-inspector_<version>_all.deb"
+	@echo "make deb          build dist/netra_<version>_all.deb"
 	@echo "make wheel        build the Python wheel and source archive"
 	@echo "make dist         both of the above"
 	@echo "make install      install on this computer (./install.sh)"
@@ -17,13 +17,13 @@ help:
 	@echo "make clean        delete build output"
 
 run:
-	$(PY) -m network_inspector
+	$(PY) -m netra
 
 demo:
-	$(PY) -m network_inspector --demo
+	$(PY) -m netra --demo
 
 doctor:
-	$(PY) -m network_inspector --doctor
+	$(PY) -m netra --doctor
 
 test:
 	python3 -m unittest discover -s tests -v

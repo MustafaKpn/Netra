@@ -50,7 +50,7 @@ One sentence each:
 | **mark** | a user's label and/or watchlist flag on an address |
 | **scope** | what kind of address it is: public (internet), private (LAN), loopback, multicast… |
 
-## Python files (`src/network_inspector/`)
+## Python files (`src/netra/`)
 
 | File | Job |
 |---|---|
@@ -102,7 +102,7 @@ on the disk.
 
 ### Database
 
-SQLite, at `~/.local/share/network-inspector/inspector.db`, file mode `0600`.
+SQLite, at `~/.local/share/netra/inspector.db`, file mode `0600`.
 
 | Table | One row per | Key columns |
 |---|---|---|
@@ -138,7 +138,7 @@ All under `http://127.0.0.1:<port>`, all requiring the session cookie.
 | `POST /api/learn` | `{lesson, done}` or `{task, done}`: remembers course progress |
 | `POST /api/quit` | stops the app |
 
-## The interface (`src/network_inspector/web/`)
+## The interface (`src/netra/web/`)
 
 Plain HTML, CSS and JavaScript modules. No framework, no build step, no
 dependencies: edit a file and reload.

@@ -518,7 +518,7 @@ class Engine:
                     last_prune = time.time()
                     self.store.prune(self.settings.get("retention_days", 30))
             except Exception as exc:  # noqa: BLE001 - keep capturing
-                print(f"network-inspector: saving failed: {exc!r}")
+                print(f"netra: saving failed: {exc!r}")
 
     def flush(self):
         """Write everything collected since the last flush to the database."""

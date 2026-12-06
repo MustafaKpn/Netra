@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lessonList, progressOf, nextLesson, parseAction, taskMatches }
-  from '../../src/network_inspector/web/js/learncore.js';
-import { hexDump, hexSpans } from '../../src/network_inspector/web/js/format.js';
-import { parseQuery, termMatches } from '../../src/network_inspector/web/js/filter.js';
+  from '../../src/netra/web/js/learncore.js';
+import { hexDump, hexSpans } from '../../src/netra/web/js/format.js';
+import { parseQuery, termMatches } from '../../src/netra/web/js/filter.js';
 
 const course = JSON.parse(readFileSync(
-  new URL('../../src/network_inspector/web/learn/index.json', import.meta.url)));
+  new URL('../../src/netra/web/learn/index.json', import.meta.url)));
 
 test('the outline flattens into numbered lessons', () => {
   const lessons = lessonList(course);

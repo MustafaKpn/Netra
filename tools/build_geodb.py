@@ -6,7 +6,7 @@ Input: the "-num.csv" files from the ip-location-db project
   * asn (RouteViews + DB-IP, CC BY 4.0)        -> asn.bin.gz
 
 Usage:
-    python3 tools/build_geodb.py <dir-with-csv-files> src/network_inspector/data
+    python3 tools/build_geodb.py <dir-with-csv-files> src/netra/data
 
 Get fresh CSVs with:
     npm pack @ip-location-db/geo-whois-asn-country @ip-location-db/asn

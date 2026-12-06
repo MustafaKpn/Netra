@@ -9,7 +9,7 @@
      text size before first paint. -->
 <meta name="color-scheme" content="light dark">
 <script src="theme-init.js"></script>
-<title>Network Inspector</title>
+<title>Netra</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="js/main.js"></script>
@@ -43,7 +43,7 @@
 <div class="app">
   <!-- These are page sections, so they are real links, not ARIA tabs. -->
   <nav class="side" aria-label="Sections">
-    <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Network<br>Inspector</span></div>
+    <div class="brand"><img src="icon.svg" alt="" width="28" height="28"><span>Netra</span></div>
     <a class="nav" href="#traffic" aria-current="page"><svg aria-hidden="true"><use href="#i-traffic"/></svg><span>Traffic</span></a>
     <a class="nav" href="#addresses"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Addresses</span><b class="count" id="nav-addr"></b></a>
     <a class="nav" href="#stats"><svg aria-hidden="true"><use href="#i-chart"/></svg><span>Statistics</span></a>
@@ -294,9 +294,9 @@
       </dl>
 
       <h2>About</h2>
-      <p class="muted">Network Inspector <span id="set-version"></span>. Country flags show where an address is <b>registered</b>, which is not always where the server physically is. Lookups happen offline; nothing is sent anywhere.</p>
+      <p class="muted">Netra <span id="set-version"></span>. Country flags show where an address is <b>registered</b>, which is not always where the server physically is. Lookups happen offline; nothing is sent anywhere.</p>
       <p class="muted">Country data: ip-location-db (CC0). Network owner data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> and RouteViews (CC BY 4.0). Flags: flag-icons (MIT). Typefaces: IBM Plex and Space Grotesk (SIL Open Font License 1.1).</p>
-      <div class="row" id="set-quit-row" hidden><button type="button" class="btn" id="set-quit">Quit Network Inspector</button></div>
+      <div class="row" id="set-quit-row" hidden><button type="button" class="btn" id="set-quit">Quit Netra</button></div>
     </div>
   </form>
 </dialog>

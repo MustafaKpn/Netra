@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - name: Tag must match the version in the code
         run: |
-          VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/network_inspector/__init__.py)
+          VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/netra/__init__.py)
           test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$VERSION"; exit 1; }
       - run: python -m pip install psutil build
       - run: python -m unittest discover -s tests

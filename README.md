@@ -1,6 +1,6 @@
-# Network Inspector
+# Netra
 
-[![CI](https://github.com/MustafaKpn/network-inspector/actions/workflows/ci.yml/badge.svg)](https://github.com/MustafaKpn/network-inspector/actions/workflows/ci.yml)
+[![CI](https://github.com/MustafaKpn/netra/actions/workflows/ci.yml/badge.svg)](https://github.com/MustafaKpn/netra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **See what your Linux computer is talking to, live, in a friendly window.**
@@ -62,20 +62,20 @@ Networks: A Systems Approach*. All lesson text and diagrams are original.
 You need Linux and Python 3.10 or newer.
 
 ```sh
-git clone https://github.com/MustafaKpn/network-inspector.git
-cd network-inspector
+git clone https://github.com/MustafaKpn/netra.git
+cd netra
 ./install.sh
 ```
 
-Then open **Network Inspector** from your applications menu, or run
-`network-inspector`.
+Then open **Netra** from your applications menu, or run
+`netra`.
 
 Just want to look first? This needs no installation and no permissions:
 
 ```sh
-git clone https://github.com/MustafaKpn/network-inspector.git
-cd network-inspector
-PYTHONPATH=src python3 -m network_inspector --demo
+git clone https://github.com/MustafaKpn/netra.git
+cd netra
+PYTHONPATH=src python3 -m netra --demo
 ```
 
 (`--demo` shows sample traffic. It needs the `psutil` Python package:
@@ -86,7 +86,7 @@ in [docs/SETUP.md](docs/SETUP.md).**
 
 ## Seeing packets needs permission
 
-Linux only lets privileged programs read raw packets. Network Inspector picks
+Linux only lets privileged programs read raw packets. Netra picks
 the best option available and tells you which one is active.
 
 | Mode | How you get it | What you see |
@@ -94,12 +94,12 @@ the best option available and tells you which one is active.
 | **Full capture, no password** | Wireshark's `dumpcap` installed and your user in the `wireshark` group | everything |
 | **Full capture, with password** | click **Enable full capture** in the app, or start with `sudo` | everything |
 | **Limited mode** | nothing set up | which addresses are contacted and when, without sizes or packet details |
-| **Demo mode** | `network-inspector --demo` | made-up sample traffic |
+| **Demo mode** | `netra --demo` | made-up sample traffic |
 
 Not sure where you stand? Ask the app:
 
 ```sh
-network-inspector --doctor
+netra --doctor
 ```
 
 It checks your computer and prints the exact command to fix anything missing.
@@ -136,12 +136,12 @@ under **Settings → Text size**. The choice is remembered.
   offline tables. There is no telemetry and no automatic update check. The
   app contacts GitHub only when you run `--update` or `--check-update`.
 - **Packet contents are never saved.** Only addresses, names, sizes and times
-  are stored, in `~/.local/share/network-inspector/` (readable only by you).
+  are stored, in `~/.local/share/netra/` (readable only by you).
   Choose how long to keep history, or delete it all, under **Settings**.
 - **Only you can open it.** The interface is served on `127.0.0.1` only and
   needs a private session cookie.
 - **Very little runs with administrator rights:** one small file
-  ([`capture_helper.py`](src/network_inspector/capture_helper.py), standard
+  ([`capture_helper.py`](src/netra/capture_helper.py), standard
   library only) that reads packets and passes them on.
 
 Only inspect networks and computers you are allowed to. See
@@ -165,7 +165,7 @@ Only inspect networks and computers you are allowed to. See
 ## Command line
 
 ```
-network-inspector [--demo] [--doctor] [--update] [--check-update]
+netra [--demo] [--doctor] [--update] [--check-update]
                   [--browser] [--no-open] [--port N] [--data-dir DIR]
                   [--backend auto|dumpcap|helper|connections]
 ```

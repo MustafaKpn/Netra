@@ -4,12 +4,12 @@ Thanks for wanting to help. Bug reports, ideas and pull requests are welcome.
 
 ## Reporting a problem
 
-Open an issue at <https://github.com/MustafaKpn/network-inspector/issues> with:
+Open an issue at <https://github.com/MustafaKpn/netra/issues> with:
 
 1. What you did.
 2. What you expected.
 3. What happened instead.
-4. The output of `network-inspector --doctor`.
+4. The output of `netra --doctor`.
 
 **Do not paste real traffic.** Replace addresses and host names you would not
 want public with examples such as `203.0.113.5` and `example.com`. To report a
@@ -18,14 +18,14 @@ security problem, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 ## Working on the code
 
 ```sh
-git clone https://github.com/MustafaKpn/network-inspector.git
-cd network-inspector
+git clone https://github.com/MustafaKpn/netra.git
+cd netra
 sudo apt install python3-psutil     # the only runtime dependency
 make demo                           # runs from this folder with sample data
 make test                           # Python and JavaScript tests
 ```
 
-There is no build step. Edit a file under `src/network_inspector/`, restart
+There is no build step. Edit a file under `src/netra/`, restart
 `make demo`, and reload.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains where everything lives.
@@ -54,7 +54,7 @@ There is no build step. Edit a file under `src/network_inspector/`, restart
 
 ## Making a release (maintainers)
 
-1. Update `__version__` in `src/network_inspector/__init__.py`.
+1. Update `__version__` in `src/netra/__init__.py`.
 2. Add the version to `CHANGELOG.md`.
 3. Commit, then tag and push:
 
@@ -67,5 +67,5 @@ The release workflow builds the `.deb` and wheel and attaches them to a
 GitHub Release.
 
 Every change that reaches `main` gets its own version and release, so
-`network-inspector --update` always offers the newest code. Use a patch number
+`netra --update` always offers the newest code. Use a patch number
 (1.2.0 → 1.2.1) for fixes and a minor number (1.2.1 → 1.3.0) for new features.

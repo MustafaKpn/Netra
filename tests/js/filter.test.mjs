@@ -1,7 +1,7 @@
 // Run with:  node --test tests/js/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuery, buildMatcher } from '../../src/network_inspector/web/js/filter.js';
+import { parseQuery, buildMatcher } from '../../src/netra/web/js/filter.js';
 
 const row = {
   src: '192.168.1.20', sp: 40001, dst: '8.8.8.8', dp: 443, dir: 'out', tr: 'TCP',

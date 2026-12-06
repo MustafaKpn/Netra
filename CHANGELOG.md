@@ -3,6 +3,24 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 2.0.0
+
+### Changed
+
+- **The app is now called Netra** (it was Network Inspector). The command is
+  `netra`, the package is `netra`, and the project lives at
+  `github.com/MustafaKpn/netra`.
+- Saved data moves by itself: the first start renames
+  `~/.local/share/network-inspector` to `~/.local/share/netra`.
+- Installing the `netra` package removes the old `network-inspector` package.
+
+### Upgrading from 1.x
+
+`network-inspector --update` in a 1.x copy cannot find this release, because
+the file names changed. Download the `.deb` or wheel from the releases page,
+or run `./install.sh` from a fresh copy of the project, once. After that,
+`netra --update` works as before.
+
 ## 1.4.5
 
 ### Changed

@@ -37,7 +37,7 @@ function showView(target) {
   }
   for (const view of $$('.view')) view.hidden = view.id !== `view-${name}`;
   $('#title').textContent = VIEWS[name];
-  document.title = `${VIEWS[name]} · Network Inspector`;
+  document.title = `${VIEWS[name]} · Netra`;
   emit('view-shown', name);
   // A new screen: put the keyboard and the screen reader at its start.
   if (moved) $('#main').focus({ preventScroll: true });
@@ -62,7 +62,7 @@ function showCaptureStatus(capture, paused) {
   if (limited) {
     $('#banner-text').textContent = 'Connections are listed, but sizes and packet details need permission to capture packets. '
       + (capture.can_elevate ? 'You will be asked for your password.'
-        : 'Run "network-inspector --doctor" in a terminal to see how to fix this.')
+        : 'Run "netra --doctor" in a terminal to see how to fix this.')
       + (capture.message ? ` (${capture.message})` : '');
     $('#btn-elevate').hidden = !capture.can_elevate;
   }
@@ -177,5 +177,5 @@ async function start() {
 }
 
 start().catch((err) => {
-  document.body.textContent = `Network Inspector could not start: ${err.message}`;
+  document.body.textContent = `Netra could not start: ${err.message}`;
 });

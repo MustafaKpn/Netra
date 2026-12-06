@@ -1,4 +1,4 @@
-"""``network-inspector --update`` and ``--check-update``.
+"""``netra --update`` and ``--check-update``.
 
 Updates come from the project's GitHub Releases page. Nothing here runs
 unless the user asks for it on the command line: the app never checks for
@@ -27,14 +27,14 @@ from pathlib import Path
 
 from . import __version__
 
-REPO = "MustafaKpn/network-inspector"
+REPO = "MustafaKpn/netra"
 LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 # Downloads are only accepted from this project's own release files.
 DOWNLOAD_PREFIX = f"https://github.com/{REPO}/releases/download/"
 MAX_DOWNLOAD_BYTES = 60 * 1024 * 1024
 TIMEOUT = 20
-USER_AGENT = "network-inspector-updater"
+USER_AGENT = "netra-updater"
 
 
 class UpdateError(Exception):
@@ -170,7 +170,7 @@ def check_update(fetch=_get, out=sys.stdout) -> int:
         return 1
     if is_newer(release["version"]):
         print(f"Version {release['version']} is available (you have {__version__}).\n"
-              f"Install it with: network-inspector --update\n"
+              f"Install it with: netra --update\n"
               f"What changed:    {release['url']}", file=out)
         return 10
     print(f"You have the newest version ({__version__}).", file=out)
@@ -194,7 +194,7 @@ def run_update(assume_yes: bool = False, fetch=_get) -> int:
         asset = pick_asset(release["assets"], kind)
         if kind == "pipx" and not shutil.which("pipx"):
             raise UpdateError("pipx was used to install this copy but is no longer found.")
-        with tempfile.TemporaryDirectory(prefix="network-inspector-update-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="netra-update-") as tmp:
             os.chmod(tmp, 0o755)          # apt's download user must be able to read it
             print(f"\nDownloading {asset['name']} …")
             path = download(asset, Path(tmp), fetch)
@@ -211,7 +211,7 @@ def run_update(assume_yes: bool = False, fetch=_get) -> int:
     except UpdateError as exc:
         print(f"\n{exc}")
         return 1
-    print(f"\nUpdated to {release['version']}. Close Network Inspector and open it"
+    print(f"\nUpdated to {release['version']}. Close Netra and open it"
           " again to use the new version.")
     return 0
 

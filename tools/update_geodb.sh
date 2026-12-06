@@ -10,5 +10,5 @@ for archive in "$WORK"/*.tgz; do
     dir="$WORK/$(basename "$archive" .tgz)"
     mkdir -p "$dir" && tar -xzf "$archive" -C "$dir"
 done
-python3 -I tools/build_geodb.py "$WORK" src/network_inspector/data
+python3 -I tools/build_geodb.py "$WORK" src/netra/data
 echo "Updated. Now update the versions and date in THIRD_PARTY_NOTICES.md."

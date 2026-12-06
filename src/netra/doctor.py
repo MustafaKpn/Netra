@@ -1,4 +1,4 @@
-"""``network-inspector --doctor``: check the setup and say what to do.
+"""``netra --doctor``: check the setup and say what to do.
 
 Prints one line per check, in plain language, and exits 0 when full packet
 capture is available without a password.
@@ -23,7 +23,7 @@ def run_doctor(out=sys.stdout) -> int:
             for line in fix.splitlines():
                 print(f"         {line}", file=out)
 
-    say(INFO, f"Network Inspector {__version__}, Python {sys.version.split()[0]}")
+    say(INFO, f"Netra {__version__}, Python {sys.version.split()[0]}")
 
     try:
         import psutil
@@ -62,7 +62,7 @@ def run_doctor(out=sys.stdout) -> int:
             " your password")
     elif not full:
         say(WARN, "pkexec is not installed, so the app cannot ask for your password",
-            "Fix: sudo apt install pkexec    or start with: sudo network-inspector")
+            "Fix: sudo apt install pkexec    or start with: sudo netra")
 
     try:
         import gi
@@ -81,6 +81,6 @@ def run_doctor(out=sys.stdout) -> int:
         print("Result: ready. You get full packet capture.", file=out)
         return 0
     print("Result: the app will start in limited mode (connections only).\n"
-          "        Follow a Fix above for full capture, or try: network-inspector --demo",
+          "        Follow a Fix above for full capture, or try: netra --demo",
           file=out)
     return 1

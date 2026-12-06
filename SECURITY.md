@@ -6,14 +6,14 @@ Please report security problems privately, not in a public issue.
 
 Use GitHub's private reporting: on the repository page open
 **Security → Report a vulnerability**
-(<https://github.com/MustafaKpn/network-inspector/security/advisories/new>).
+(<https://github.com/MustafaKpn/netra/security/advisories/new>).
 
 Include what you found, how to reproduce it, and which version you used
-(`network-inspector --version`). Use made-up addresses in examples.
+(`netra --version`). Use made-up addresses in examples.
 
 ## What the app is designed to protect
 
-Network Inspector shows which addresses your computer talks to. That is
+Netra shows which addresses your computer talks to. That is
 sensitive, so the design goals are:
 
 | Goal | How |

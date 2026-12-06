@@ -10,7 +10,7 @@ export async function api(path, body) {
     body: JSON.stringify(body),
     // The custom header proves the request came from this page (the server
     // refuses POSTs without it).
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'network-inspector' },
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'netra' },
   };
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));

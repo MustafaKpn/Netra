@@ -15,11 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from network_inspector import geo  # noqa: E402
-from network_inspector.capture import PcapStreamBackend  # noqa: E402
-from network_inspector.decode import decode  # noqa: E402
-from network_inspector.engine import Engine  # noqa: E402
-from network_inspector.store import Store  # noqa: E402
+from netra import geo  # noqa: E402
+from netra.capture import PcapStreamBackend  # noqa: E402
+from netra.decode import decode  # noqa: E402
+from netra.engine import Engine  # noqa: E402
+from netra.store import Store  # noqa: E402
 
 LOCAL, REMOTE = "192.168.1.10", "8.8.8.8"
 
@@ -245,7 +245,7 @@ class HelperTests(unittest.TestCase):
         """The privileged helper cannot open a real socket in tests, so feed it
         a fake one and check its output round-trips through the parser."""
         from unittest import mock
-        from network_inspector import capture_helper
+        from netra import capture_helper
 
         pkt = ip4(LOCAL, REMOTE, 6, tcp(50000, 443, 0x02))
         queue = [(pkt, ("lo", 0x0800, 0, 772, b"\0" * 6)),      # incoming on lo
