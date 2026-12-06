@@ -25,9 +25,12 @@ from __future__ import annotations
 
 import struct
 
-from .decode import (DNS_PORTS, DNS_TYPES, ETH_ARP, ETH_IP4, ETH_IP6, ICMP6_TYPES,
-                     ICMP_TYPES, IP_PROTOCOLS, TCP_SERVICES, UDP_SERVICES, _dns_name,
-                     _ip4, _ip6, _sni)
+import time
+
+from . import dnsmsg
+from .decode import (DNS_PORTS, ETH_ARP, ETH_IP4, ETH_IP6, ICMP6_TYPES, ICMP_TYPES,
+                     ICMP_UNREACHABLE, IP_PROTOCOLS, NTP_MODES, TCP_SERVICES,
+                     UDP_SERVICES, _ip4, _ip6, _sni)
 
 PACKET_TYPES = {0: "sent to this computer", 1: "broadcast to everyone on the link",
                 2: "sent to a group (multicast)", 3: "sent to another device",
@@ -45,8 +48,40 @@ TCP_FLAG_NOTES = (
 TCP_OPTIONS = {0: "End of options", 1: "Padding", 2: "Largest segment (MSS)",
                3: "Window scale", 4: "Selective ACK allowed", 5: "Selective ACK",
                8: "Timestamps"}
-DNS_RCODES = {0: "No error", 1: "Format error", 2: "Server failure",
-              3: "No such name (NXDOMAIN)", 4: "Not implemented", 5: "Refused"}
+DNS_RCODES = dnsmsg.RCODES
+DNS_TYPE_NOTES = {
+    "A": "An IPv4 address.", "AAAA": "An IPv6 address.",
+    "CNAME": "An alias: this name is really another name. Look that one up instead.",
+    "NS": "A name server that holds the records for this part of the tree.",
+    "MX": "A mail server for this name. The lowest number is tried first.",
+    "TXT": "Free text. Used for proving ownership and for mail rules.",
+    "PTR": "A pointer to another name. Used to find the name that belongs to "
+           "an address, and to list the devices that offer a service.",
+    "SOA": "Start of authority: who runs this part of the tree, and how long a "
+           "\"no\" may be remembered.",
+    "SRV": "The server and port of a service.",
+    "HTTPS": "Hints for opening an encrypted web connection faster.",
+    "CAA": "Which certificate authorities may issue certificates for this name.",
+    "OPT": "Not a real record. It carries extension settings (EDNS).",
+}
+HTTP_HEADER_NOTES = {
+    "host": "Which site is wanted. One server can hold many sites on one address.",
+    "user-agent": "The program that is asking.",
+    "accept": "The kinds of content the program can use.",
+    "content-type": "What kind of data the body is.",
+    "content-length": "The size of the body in bytes, so the reader knows where "
+                      "it ends.",
+    "location": "Where to go instead. Sent with a redirect (3xx).",
+    "set-cookie": "The server asks the program to remember this value and send "
+                  "it back.",
+    "cookie": "A value the server handed out earlier, sent back to it.",
+    "etag": "A fingerprint of this version of the content.",
+    "if-none-match": "\"Send it only if its fingerprint is no longer this one.\"",
+    "cache-control": "How long a saved copy may be reused, in seconds.",
+    "connection": "Whether to keep the connection open for the next request.",
+    "server": "The program that is answering.",
+}
+NTP_EPOCH = 2208988800            # seconds from 1900 (NTP) to 1970 (Unix)
 TLS_RECORDS = {20: "Change cipher spec", 21: "Alert", 22: "Handshake",
                23: "Application data (encrypted)"}
 TLS_HANDSHAKES = {1: "Client Hello", 2: "Server Hello", 4: "New session ticket",
@@ -306,10 +341,15 @@ def _udp(layers, d, off):
     layers.append(layer)
     if len(d) <= off + 8:
         return
+    service = UDP_SERVICES.get(dport) or UDP_SERVICES.get(sport)
     if sport in DNS_PORTS or dport in DNS_PORTS:
-        _dns(layers, d, off + 8)
+        _dns(layers, d, off + 8, local=5353 in (sport, dport))
+    elif service == "NTP" and len(d) >= off + 8 + 48:
+        _ntp(layers, d, off + 8)
+    elif service == "SSDP" and d[off + 8:off + 9].isalpha():
+        _http(layers, d, off + 8, "SSDP")
     else:
-        _data(layers, d, off + 8, UDP_SERVICES.get(dport) or UDP_SERVICES.get(sport))
+        _data(layers, d, off + 8, service)
 
 
 def _icmp(layers, d, off, v6):
@@ -321,9 +361,14 @@ def _icmp(layers, d, off, v6):
                    "reports.", off)
     kind = d[off]
     table = ICMP6_TYPES if v6 else ICMP_TYPES
+    code = d[off + 1]
     layer.add("Type", f"{kind} ({table.get(kind, 'other')})", "", 0, 1)
-    layer.add("Code", d[off + 1], "A more exact reason, within the type.", 1, 1)
+    reason = ICMP_UNREACHABLE.get(code) if kind == 3 and not v6 else None
+    layer.add("Code", f"{code} ({reason})" if reason else code,
+              "A more exact reason, within the type.", 1, 1)
     layer.add("Checksum", f"0x{(d[off + 2] << 8) | d[off + 3]:04x}", "", 2, 2)
+    if not v6 and kind in (3, 11) and len(d) >= off + 8 + 20:
+        _icmp_quote(layer, d, off + 8)
     if kind in ((128, 129) if v6 else (0, 8)) and len(d) >= off + 8:
         ident, seq = struct.unpack_from("!HH", d, off + 4)
         layer.add("Identifier", ident, "Matches replies to the program that asked.",
@@ -333,6 +378,21 @@ def _icmp(layers, d, off, v6):
             layer.add("Data", f"{len(d) - off - 8} bytes",
                       "Filler that the other side copies back.", 8, len(d) - off - 8)
     layers.append(layer)
+
+
+def _icmp_quote(layer, d, at):
+    """An ICMP error carries the start of the packet that caused it."""
+    ihl = (d[at] & 0x0F) * 4
+    proto = d[at + 9]
+    what = IP_PROTOCOLS.get(proto, f"protocol {proto}")
+    text = f"{what} from {_ip4(d[at + 12:at + 16])} to {_ip4(d[at + 16:at + 20])}"
+    if proto in (6, 17) and len(d) >= at + ihl + 4:
+        sport, dport = struct.unpack_from("!HH", d, at + ihl)
+        text += f", port {sport} to port {dport}"
+    layer.add("Packet that caused this", text,
+              "The error quotes the header of the packet it is about, so the "
+              "sender can tell which program to inform.",
+              at - layer.start, len(d) - at)
 
 
 # ---------------------------------------------------------------- application
@@ -345,60 +405,109 @@ def _data(layers, d, off, label=None):
     layers.append(layer)
 
 
-def _dns(layers, d, off):
-    msg = d[off:]
-    if len(msg) < 12:
+def _dns(layers, d, off, local=False):
+    msg = dnsmsg.parse(bytes(d[off:]))
+    if msg is None:
         return _data(layers, d, off, "DNS")
-    layer = _Layer("DNS", "Domain Name System",
-                   "Turns a name such as example.org into an address.", off)
-    ident, flags, qd, an, ns, ar = struct.unpack_from("!HHHHHH", msg)
-    response = bool(flags & 0x8000)
-    layer.add("Transaction ID", f"0x{ident:04x}",
+    if local:
+        layer = _Layer("mDNS", "Multicast DNS",
+                       "DNS without a server: the question goes to every device "
+                       "on the local network, and the device that owns the name "
+                       "answers.", off)
+    else:
+        layer = _Layer("DNS", "Domain Name System",
+                       "Turns a name such as example.org into an address.", off)
+    response = msg["response"]
+    layer.add("Transaction ID", f"0x{msg['id']:04x}",
               "The answer repeats this number, so it can be matched to its "
               "question.", 0, 2)
-    layer.add("Message", "answer" if response else "question", "", 2, 1)
+    layer.add("Message", "answer" if response else "question",
+              "The first bit of the flags: 0 is a question, 1 is an answer.", 2, 1)
+    if msg["opcode"]:
+        layer.add("Kind", dnsmsg.OPCODES.get(msg["opcode"], msg["opcode"]), "", 2, 1)
     if response:
-        layer.add("Result", DNS_RCODES.get(flags & 0x0F, flags & 0x0F), "", 3, 1)
-    layer.add("Questions", qd, "", 4, 2)
-    layer.add("Answers", an, "", 6, 2)
-    pos = 12
-    try:
-        for _ in range(min(qd, 4)):
-            start = pos
-            name, pos = _dns_name(msg, pos)
-            qtype, = struct.unpack_from("!H", msg, pos)
-            pos += 4
-            layer.add("Question", f"{name}  type {DNS_TYPES.get(qtype, qtype)}",
-                      "Type A asks for an IPv4 address, AAAA for an IPv6 address.",
-                      start, pos - start)
-        for _ in range(min(an, 16)):
-            start = pos
-            owner, pos = _dns_name(msg, pos)
-            rtype, _cls, ttl, rdlen = struct.unpack_from("!HHIH", msg, pos)
-            pos += 10
-            rdata = msg[pos:pos + rdlen]
-            if len(rdata) < rdlen:
-                break
-            pos += rdlen
-            layer.add("Answer", f"{owner} = {_dns_rdata(msg, rtype, rdata, pos - rdlen)}",
-                      f"Type {DNS_TYPES.get(rtype, rtype)}. May be reused for "
-                      f"{ttl} seconds before asking again.", start, pos - start)
-    except (IndexError, struct.error, ValueError):
-        pass
+        layer.add("From the source (AA)", "yes" if msg["aa"] else "no",
+                  "Yes: this server holds the records itself. No: it is passing "
+                  "on what it learned or remembered.", 2, 1)
+    layer.add("Cut short (TC)", "yes" if msg["tc"] else "no",
+              "Yes means the answer did not fit and should be asked for again "
+              "over TCP.", 2, 1)
+    layer.add("Please do the work (RD)", "yes" if msg["rd"] else "no",
+              "Recursion desired. Yes asks the server to chase the full answer. "
+              "No asks only for what it knows itself.", 2, 1)
+    if response:
+        layer.add("Will do the work (RA)", "yes" if msg["ra"] else "no",
+                  "Recursion available: whether this server chases answers for "
+                  "others.", 3, 1)
+        layer.add("Result", DNS_RCODES.get(msg["rcode"], msg["rcode"]),
+                  "The last four bits of the flags. 0 means it worked.", 3, 1)
+    for index, name in enumerate(("Questions", "Answers", "Authority records",
+                                  "Additional records")):
+        layer.add(name, msg["counts"][index],
+                  ("", "", "Records that say who is in charge of the name.",
+                   "Extra records the server expects you to need next.")[index],
+                  4 + index * 2, 2)
+    for question in msg["questions"]:
+        layer.add("Question", f"{question['name'] or '.'} type {question['tname']}",
+                  DNS_TYPE_NOTES.get(question["tname"], ""),
+                  question["start"], question["end"] - question["start"])
+    labels = {"answers": "Answer", "authority": "Authority", "additional": "Additional"}
+    for section in dnsmsg.SECTIONS:
+        for record in msg[section]:
+            if record["type"] == 41:                 # EDNS: its "TTL" is not a time
+                note = DNS_TYPE_NOTES["OPT"]
+            else:
+                note = (f"Type {record['tname']}. "
+                        f"{DNS_TYPE_NOTES.get(record['tname'], '')} May be reused "
+                        f"for {dnsmsg.duration(record['ttl'])} (TTL {record['ttl']}) "
+                        f"before asking again.").replace(".  ", ". ")
+            layer.add(labels[section],
+                      f"{record['name'] or '.'} {record['tname']} {record['data']}",
+                      note, record["start"], record["end"] - record["start"])
     layers.append(layer)
     return None
 
 
-def _dns_rdata(msg, rtype, rdata, at) -> str:
-    if rtype == 1 and len(rdata) == 4:
-        return _ip4(bytes(rdata))
-    if rtype == 28 and len(rdata) == 16:
-        return _ip6(bytes(rdata))
-    if rtype in (2, 5, 12):                      # NS, CNAME, PTR: another name
-        return _dns_name(msg, at)[0]
-    if rtype == 16 and rdata:                    # TXT
-        return rdata[1:1 + rdata[0]].decode("ascii", "replace")
-    return f"{len(rdata)} bytes"
+def _ntp_time(d, at) -> str:
+    seconds, fraction = struct.unpack_from("!II", d, at)
+    if not seconds:
+        return "not set"
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(seconds - NTP_EPOCH))
+    return f"{stamp}.{fraction * 1000 >> 32:03d} UTC"
+
+
+def _ntp(layers, d, off):
+    layer = _Layer("NTP", "Network Time Protocol",
+                   "Sets the computer's clock by asking a server what time it is.",
+                   off)
+    first, stratum = d[off], d[off + 1]
+    mode = first & 7
+    layer.add("Leap warning", {0: "none", 1: "last minute has 61 seconds",
+                               2: "last minute has 59 seconds",
+                               3: "clock not set"}[first >> 6],
+              "Announces a leap second, or says the sender's clock is not set.", 0, 1)
+    layer.add("Version", (first >> 3) & 7, "", 0, 1)
+    layer.add("Mode", f"{mode} ({NTP_MODES.get(mode, 'other')})",
+              "3 is a request from a client, 4 is a reply from a server.", 0, 1)
+    if stratum == 0:
+        level = "0 (not set)"
+    elif stratum == 1:
+        level = "1 (has its own reference clock)"
+    else:
+        level = f"{stratum} ({stratum - 1} step{'' if stratum == 2 else 's'} from a reference clock)"
+    layer.add("Stratum", level,
+              "How far the sender is from an atomic or GPS clock. Lower is closer.",
+              1, 1)
+    layer.add("Poll interval", f"{1 << min(d[off + 2], 17)} seconds",
+              "How long the client waits before it asks again.", 2, 1)
+    stamps = (("Reference time", 16, "When the sender's own clock was last set."),
+              ("Origin time (T1)", 24, "When the request left the client, by the "
+                                       "client's clock. The reply copies it back."),
+              ("Receive time (T2)", 32, "When the request reached the server."),
+              ("Transmit time (T3)", 40, "When this message left its sender."))
+    for name, at, note in stamps:
+        layer.add(name, _ntp_time(d, off + at), note, at, 8)
+    layers.append(layer)
 
 
 def _tcp_payload(layers, d, off, sport, dport):
@@ -412,10 +521,15 @@ def _tcp_payload(layers, d, off, sport, dport):
     return _data(layers, d, off, TCP_SERVICES.get(dport) or TCP_SERVICES.get(sport))
 
 
-def _http(layers, d, off):
-    layer = _Layer("HTTP", "Hypertext Transfer Protocol",
-                   "The language of the web, sent here as readable text.", off)
-    head = d[off:].split(b"\r\n\r\n", 1)[0]
+def _http(layers, d, off, name="HTTP"):
+    if name == "SSDP":
+        layer = _Layer("SSDP", "Simple Service Discovery Protocol",
+                       "Finds devices such as routers, TVs and printers on the "
+                       "local network. It borrows the text format of HTTP.", off)
+    else:
+        layer = _Layer("HTTP", "Hypertext Transfer Protocol",
+                       "The language of the web, sent here as readable text.", off)
+    head, _, body = bytes(d[off:]).partition(b"\r\n\r\n")
     pos = 0
     for index, line in enumerate(head.split(b"\r\n")[:24]):
         text = line.decode("ascii", "replace")
@@ -426,8 +540,14 @@ def _http(layers, d, off):
                       else "Version, status code and its meaning.", pos, len(line))
         elif ":" in text:
             key, value = text.split(":", 1)
-            layer.add(key.strip(), value.strip(), "", pos, len(line))
+            layer.add(key.strip(), value.strip(),
+                      HTTP_HEADER_NOTES.get(key.strip().lower(), ""), pos, len(line))
         pos += len(line) + 2
+    if body:
+        shown = "".join(chr(b) if 32 <= b < 127 else "." for b in body[:60])
+        layer.add("Body", f"{len(body)} bytes: {shown}",
+                  "Everything after the empty line. The headers above describe it.",
+                  len(head) + 4, len(body))
     layers.append(layer)
 
 

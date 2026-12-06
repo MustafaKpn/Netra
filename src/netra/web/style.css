@@ -976,6 +976,54 @@ dialog::backdrop {
   & > :not(summary) { margin: 0; padding: 0 calc(12 * var(--u)) calc(10 * var(--u)) calc(28 * var(--u)); color: var(--ink-2); }
 }
 
+/* what a lesson builds on: a quiet line under the title */
+.builds { color: var(--ink-2); font-size: var(--t-label); }
+
+/* a table inside a lesson (record types, status codes) */
+.lesson-table, .tool-table {
+  width: 100%; border-collapse: collapse; font-size: var(--t-body);
+  & th, & td { padding: calc(6 * var(--u)) calc(10 * var(--u)); text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+  & thead th { border-top: 0; color: var(--ink-3); font-size: var(--t-label); white-space: nowrap; }
+  & td.mono { overflow-wrap: anywhere; }
+}
+/* an answer's records: keep the short columns on one line and let the box scroll */
+.tool-table {
+  min-inline-size: calc(480 * var(--u));
+  & td:not(.mono) { white-space: nowrap; }
+}
+/* A wide table scrolls sideways inside its own box. A box that scrolls is
+   allowed to shrink to nothing in a grid, so the lesson's rows are told to
+   take the height of what they hold. */
+.tool-scroll { overflow-x: auto; }
+.lesson { grid-auto-rows: max-content; }
+
+/* a lesson tool: something real the learner can run (a lookup, a practice server) */
+.tool {
+  padding: calc(12 * var(--u)) calc(14 * var(--u)); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+  display: grid; gap: calc(10 * var(--u));
+  & ul.plain { gap: calc(2 * var(--u)); font-size: var(--t-body); }
+}
+.tool-form {
+  display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--u));
+  & label { font-size: var(--t-label); font-weight: 600; }
+  & input[type=text] { flex: 1 1 calc(180 * var(--u)); min-width: calc(140 * var(--u)); font-family: var(--mono); font-size: var(--t-caption); }
+}
+.tool-out { display: grid; gap: calc(8 * var(--u)); min-height: calc(40 * var(--u)); }
+.tool-row { display: flex; flex-wrap: wrap; gap: calc(8 * var(--u)); }
+.tool-note {
+  padding: calc(8 * var(--u)) calc(12 * var(--u)); border-radius: var(--radius);
+  background: var(--amber-bg); color: var(--amber-ink);
+}
+.tool-cmds {
+  margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: calc(6 * var(--u)) calc(12 * var(--u));
+  font-size: var(--t-body);
+  & dt { color: var(--ink-2); }
+  & dd { margin: 0; }
+  & code { user-select: all; }
+}
+@media (max-width: 40em) { .tool-cmds { grid-template-columns: minmax(0, 1fr); } }
+
 /* inside a packet (the details panel) */
 .layer {
   border: 1px solid var(--line); border-radius: var(--radius); margin-top: calc(8 * var(--u)); overflow: clip;

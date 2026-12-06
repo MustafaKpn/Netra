@@ -1,0 +1,176 @@
+<p class="lead">No single server knows every name: DNS is a tree of servers, each in charge of one part of a name, and a <dfn>resolver</dfn> finds your answer by walking down that tree from the top.</p>
+<p class="builds"><b>Builds on:</b> lesson 7 (question, answer, ID, TTL, cache, and names written as labels). New here: who the DNS server asks, the other record types, and the rest of the flags.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 330" role="img" aria-labelledby="dg-walk-t dg-walk-d">
+    <title id="dg-walk-t">How a resolver finds www.lab.example</title>
+    <desc id="dg-walk-d">Your computer asks the resolver once. The resolver asks three servers in turn. First a root server, which replies: ask the server for example. Second the server for example, which replies: ask the server for lab.example. Third the server for lab.example, which holds the record and replies with the address. The resolver then gives the address to your computer.</desc>
+    <rect class="dg-box" x="14" y="130" width="150" height="64"/>
+    <text class="dg-t" x="89" y="156" text-anchor="middle">Your computer</text>
+    <text class="dg-s" x="89" y="176" text-anchor="middle">asks one question</text>
+
+    <rect class="dg-hi" x="236" y="130" width="150" height="64"/>
+    <text class="dg-t" x="311" y="156" text-anchor="middle">Resolver</text>
+    <text class="dg-s" x="311" y="176" text-anchor="middle">does the walking</text>
+
+    <path class="dg-out" d="M164 150H226"/><path class="dg-head-out" d="M236 150l-10-5v10z"/>
+    <path class="dg-in" d="M236 176H174"/><path class="dg-head-in" d="M164 176l10-5v10z"/>
+
+    <rect class="dg-box" x="440" y="14" width="266" height="76"/>
+    <text class="dg-t" x="456" y="38">Root server</text>
+    <text class="dg-s" x="456" y="58">knows who runs each ending</text>
+    <text class="dg-m" x="456" y="78">“ask the server for example”</text>
+
+    <rect class="dg-box" x="440" y="124" width="266" height="76"/>
+    <text class="dg-t" x="456" y="148">Server for example</text>
+    <text class="dg-s" x="456" y="168">knows who runs each name in it</text>
+    <text class="dg-m" x="456" y="188">“ask ns1.lab.example”</text>
+
+    <rect class="dg-fill-in" x="440" y="234" width="266" height="76"/>
+    <text class="dg-t" x="456" y="258">Server for lab.example</text>
+    <text class="dg-s" x="456" y="278">holds the records: the source</text>
+    <text class="dg-m" x="456" y="298">“it is 203.0.113.10”</text>
+
+    <path class="dg-line" d="M386 140L432 62"/><path class="dg-head" d="M440 50l-10 6 8 5z"/>
+    <text class="dg-t" x="396" y="92">1</text>
+    <path class="dg-line" d="M386 162H430"/><path class="dg-head" d="M440 162l-10-5v10z"/>
+    <text class="dg-t" x="408" y="154">2</text>
+    <path class="dg-line" d="M386 184L432 262"/><path class="dg-head" d="M440 274l-2-11-8 5z"/>
+    <text class="dg-t" x="396" y="240">3</text>
+
+    <text class="dg-s" x="14" y="232">Read the name from the right:</text>
+    <text class="dg-m" x="14" y="256">www . lab . example .</text>
+    <text class="dg-s" x="14" y="280">The last dot is the root.</text>
+    <text class="dg-s" x="14" y="298">Each step left is one step down.</text>
+  </svg>
+  <figcaption>You ask once. The resolver asks three times, each time one step further down the tree, and remembers everything it learns.</figcaption>
+</figure>
+
+<h3>A name is a path in a tree</h3>
+<ol class="steps">
+  <li><b>Read a name from right to left.</b> <code>www.lab.example</code> is: the root, then <code>example</code>, then <code>lab</code>, then <code>www</code>.</li>
+  <li><b>The right-most label is the <dfn>top-level domain</dfn>.</b> Real ones are <code>org</code>, <code>com</code>, <code>uk</code>.</li>
+  <li><b>At each dot, the job can be handed to someone else.</b> Whoever runs <code>example</code> hands <code>lab.example</code> to its owner.</li>
+  <li><b>A part of the tree run by one owner is a <dfn>zone</dfn>.</b> The servers that hold a zone's records are its <dfn>authoritative</dfn> servers: the source.</li>
+</ol>
+
+<h3>How it works: the walk</h3>
+<p>There are two kinds of DNS server. The <b>resolver</b> is the one your computer asks. It holds no records of its own. It asks the <b>authoritative</b> servers, on your behalf.</p>
+<ol class="steps">
+  <li><b>Your computer asks the resolver</b>, with the flag <dfn>RD</dfn> set (recursion desired: “please do the work for me”).</li>
+  <li><b>The resolver asks a root server.</b> The root does not know the address. It answers with a <dfn>referral</dfn>: “ask the server for <code>example</code>”.</li>
+  <li><b>The resolver asks that server.</b> Another referral: “ask <code>ns1.lab.example</code>”.</li>
+  <li><b>The resolver asks that one.</b> This server holds the record. Its answer has the flag <dfn>AA</dfn> set (authoritative answer: “I am the source”).</li>
+  <li><b>The resolver answers you</b>, and keeps every step in its cache. Next time it can skip straight to the last server.</li>
+</ol>
+<p>A referral has zero answers. It uses the two other record sections you saw as counts in lesson 7:</p>
+<ul>
+  <li><b>Authority:</b> an <code>NS</code> record that names the server to ask next.</li>
+  <li><b>Additional:</b> the address of that server, so no extra lookup is needed. This helper record is called <dfn>glue</dfn>.</li>
+</ul>
+
+<h3>The record types you will meet</h3>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">Type</th><th scope="col">The fact it holds</th><th scope="col">Example data</th></tr></thead>
+  <tbody>
+    <tr><td><code>A</code></td><td>IPv4 address of the name</td><td class="mono">203.0.113.10</td></tr>
+    <tr><td><code>AAAA</code></td><td>IPv6 address of the name</td><td class="mono">2001:db8::10</td></tr>
+    <tr><td><code>CNAME</code></td><td>The name is an alias for another name</td><td class="mono">lab.example</td></tr>
+    <tr><td><code>NS</code></td><td>The server that holds this zone</td><td class="mono">ns1.lab.example</td></tr>
+    <tr><td><code>MX</code></td><td>The mail server, with a preference number (lowest first)</td><td class="mono">10 mail.lab.example</td></tr>
+    <tr><td><code>TXT</code></td><td>Free text, for example mail rules</td><td class="mono">"v=spf1 mx -all"</td></tr>
+    <tr><td><code>PTR</code></td><td>The reverse: the name of an address</td><td class="mono">lab.example</td></tr>
+    <tr><td><code>SOA</code></td><td>Who runs the zone, and how long a “no” may be kept</td><td class="mono">a.nic.example …</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Going deeper: five details</h3>
+<ul>
+  <li><b>An alias costs a second step.</b> If the answer is a <code>CNAME</code>, the real question becomes the other name. A helpful server puts both records in one answer.</li>
+  <li><b>Several addresses for one name.</b> A busy site returns many <code>A</code> records with a short TTL. Programs pick one, which spreads the visitors over many servers.</li>
+  <li><b>“No” is cached too.</b> An NXDOMAIN answer carries the zone's <code>SOA</code> record in the Authority section. One number in it says how long the “no” may be remembered.</li>
+  <li><b>Names are not repeated.</b> In lesson 7 a name was labels ending in <code>00</code>. If the same name appears again, the server writes two bytes instead: <code>c0 0c</code>. That means “the name that starts at byte 12”, which is the question. This is called <dfn>compression</dfn>.</li>
+  <li><b>Answers have a size limit.</b> Classic DNS over UDP carries at most 512 bytes. If the answer does not fit, the server sets the flag <dfn>TC</dfn> (truncated: cut short) and the asker repeats the question over TCP, also on port 53.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical 1: five kinds of record</h3>
+  <ol>
+    <li>Play the scenario. Your computer asks five different questions.
+      <p><button type="button" class="btn primary" data-do="scenario:dns-records">Play “DNS records” (10 packets)</button></p></li>
+    <li>Click row 2: <code>Answer www.lab.example → 203.0.113.10</code>.</li>
+    <li>In the <b>DNS</b> box there are <b>two</b> Answer fields. The first is the <code>CNAME</code>: www.lab.example is an alias for lab.example. The second is the <code>A</code> record of lab.example.</li>
+    <li>Press the first <b>Answer</b>. Its first two bytes are <code>c0 0c</code>: the pointer back to the question.</li>
+    <li>Compare the two TTLs in the notes. The alias may be kept for 1 hour, the address for only 5 minutes.</li>
+  </ol>
+  <p class="task" data-task="open-alias" data-match='{"lab": true, "dir": "in", "dp": 53201}'
+     data-prompt="Click row 2: Answer www.lab.example."
+     data-hint="it is the second row; its Details start with Answer www.lab.example">Open the answer that contains an alias (<code>CNAME</code>).</p>
+  <ol start="6">
+    <li>Click the row <code>Answer MX lab.example</code>.</li>
+    <li>Read the two Answer fields: preference 10 and preference 20. Mail goes to 10 first. 20 is the backup.</li>
+    <li>Read the <b>Additional</b> field. The server guessed your next question (“what is the address of mail.lab.example?”) and answered it already.</li>
+  </ol>
+  <p class="task" data-task="open-mail" data-match='{"lab": true, "dir": "in", "dp": 53202}'
+     data-prompt="Click the row whose Details start with Answer MX."
+     data-hint="its Details start with Answer MX lab.example">Open the answer that lists the mail servers.</p>
+  <ol start="9">
+    <li>Look at the question with the odd name <code>10.113.0.203.in-addr.arpa</code>. That is the address 203.0.113.10 written backwards. It is how you ask “which name belongs to this address?”.</li>
+    <li>Click the last row. Its Details end in <code>(+2 more)</code>. Count the Answer fields: three addresses, each kept for only 30 seconds.</li>
+  </ol>
+  <p class="task" data-task="open-many" data-match='{"lab": true, "dir": "in", "dp": 53205}'
+     data-prompt="Click the last row: the answer with (+2 more)."
+     data-hint="it is the last row; its Details end with (+2 more)">Open the answer that carries three addresses.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 2: be the resolver</h3>
+  <p>Normally you never see the walk, because the resolver does it somewhere else. In this scenario your computer does it itself.</p>
+  <p class="muted">The server addresses here are practice addresses. The real root servers are named <code>a.root-servers.net</code> to <code>m.root-servers.net</code>.</p>
+  <ol>
+    <li>Play the scenario.
+      <p><button type="button" class="btn primary" data-do="scenario:dns-walk">Play “DNS walk” (6 packets)</button></p></li>
+    <li>Look at the <b>To</b> column of the three questions. Same question, three different servers.</li>
+    <li>Click row 2: <code>Referral … ask a.nic.example</code>. This is the root's reply.</li>
+    <li>Read <b>Answers</b>: 0. Read <b>Authority</b>: the <code>NS</code> record. Read <b>Additional</b>: the glue, the address of that server.</li>
+    <li>Now look at row 3. It goes <b>to that address</b>.</li>
+  </ol>
+  <p class="task" data-task="open-referral" data-match='{"lab": true, "dir": "in", "dp": 53301}'
+     data-prompt="Click row 2: the referral from the root server."
+     data-hint="it is the second row; its Details say Referral … ask a.nic.example">Open the root server's referral.</p>
+  <ol start="6">
+    <li>Click the last row: the final answer.</li>
+    <li>Read <b>From the source (AA)</b>: yes. This server holds the record itself.</li>
+    <li>Compare with row 2, where AA is no. The root only pointed the way.</li>
+  </ol>
+  <p class="task" data-task="open-source" data-match='{"lab": true, "dir": "in", "dp": 53303}'
+     data-prompt="Click the last row: the answer from the server for lab.example."
+     data-hint="it is the last row, from 203.0.113.53">Open the answer that comes from the source.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 3: real records</h3>
+  <p>This part is real. Each lookup sends one question to the DNS server your computer uses.</p>
+  <div data-tool="dns-lookup" data-name="example.org" data-type="NS"></div>
+  <ol>
+    <li>Look up type <code>NS</code>. These are the authoritative servers of the zone.</li>
+    <li>Read <b>From the source (AA)</b> under the table. It says no: your resolver is passing on what it learned.</li>
+    <li>Look up type <code>SOA</code>, then <code>TXT</code>, then <code>MX</code>.</li>
+    <li>Type only <code>org</code>, with type <code>NS</code>. You get the servers of the whole top-level domain: step 2 of the walk.</li>
+    <li>Choose type <code>PTR</code> and type any IP address from your Addresses screen. The tool writes it backwards for you.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>A resolver has just looked up <code>www.lab.example</code>. Now it is asked for <code>mail.lab.example</code>. Does it start at the root again?</summary>
+  <p>No. It cached the referral, so it already knows which server holds <code>lab.example</code>. It asks that server directly.</p></details>
+<details class="quiz"><summary>An answer has AA = no. Is the answer wrong?</summary>
+  <p>No. It only means the server is not the source. It is passing on an answer it fetched or remembered. Almost every answer your computer gets is like this.</p></details>
+<details class="quiz"><summary>What do the bytes <code>c0 0c</code> mean where a name is expected?</summary>
+  <p>“Do not read a name here. Jump to byte 12 of this message and read the name there.” Byte 12 is where the question's name starts.</p></details>
+<details class="quiz"><summary>Mail for <code>lab.example</code> has two <code>MX</code> records: 10 and 20. Which server gets the mail?</summary>
+  <p>The one with 10. The lowest number is tried first. The other is used only if the first cannot be reached.</p></details>
+<details class="quiz"><summary>Why does a referral include the address of the next server in the Additional section?</summary>
+  <p>To avoid a loop. The next server is called <code>ns1.lab.example</code>. To find its address you would have to ask the server for <code>lab.example</code>, which is the very server you are trying to find.</p></details>
+<details class="quiz"><summary>An answer has the TC flag set. What does the asker do next?</summary>
+  <p>It asks the same question again over TCP, on port 53. TCP has no 512-byte limit.</p></details>

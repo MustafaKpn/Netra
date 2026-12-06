@@ -94,6 +94,8 @@ class App:
             self.capture = DemoCapture(self.engine, self.monitor)
         else:
             self.capture = CaptureManager(self.engine, self.port, prefer=args.backend)
+        from .practice import PracticeServer
+        self.practice = PracticeServer()      # started only when a lesson asks
         self.url = f"http://127.0.0.1:{self.port}/?token={self.token}"
 
     def start(self):
@@ -110,6 +112,7 @@ class App:
 
     def shutdown(self):
         self.stopping.set()
+        self.practice.stop()
         self.capture.stop()
         self.monitor.stop()
         self.engine.stop()

@@ -66,8 +66,11 @@ One sentence each:
 | `demo.py` | Demo mode: fake interfaces and a generator of realistic sample packets. |
 | `dissect.py` | Takes one packet apart layer by layer, with a note and byte positions for every field. Runs only when a packet is opened. Never raises on bad input. |
 | `scenarios.py` | Lesson scenarios: short scripted practice traffic with correct checksums and sequence numbers, fed to the engine as `lab` packets. |
+| `dnsmsg.py` | Reads a whole DNS message: flags, question, and the answer, authority and additional records of every common type. Used by `dissect.py` and `lookup.py`. Never raises on bad input. |
+| `lookup.py` | The lessons' DNS lookup tool. Builds one question by hand, sends it to the DNS server in `/etc/resolv.conf`, and returns the parsed answer. Sends only when asked. |
+| `practice.py` | The HTTP lesson's practice web server: fixed pages on `127.0.0.1`, started on request, stops by itself. |
 | `doctor.py` | `--doctor`: checks the setup and prints fixes. |
-| `updater.py` | `--update` / `--check-update`: the only code that contacts the internet, and only on request. |
+| `updater.py` | `--update` / `--check-update`: the only code that contacts a server on the internet by its own choice (GitHub), and only on request. |
 
 ### Capture backends
 
@@ -136,6 +139,8 @@ All under `http://127.0.0.1:<port>`, all requiring the session cookie.
 | `POST /api/resolve` | reverse DNS lookup for one address |
 | `POST /api/scenario` | `{name}`: plays a lesson scenario, returns its run number |
 | `POST /api/learn` | `{lesson, done}` or `{task, done}`: remembers course progress |
+| `POST /api/lookup` | `{name, type}`: one real DNS question to this computer's DNS server; refused (409) in demo mode |
+| `POST /api/practice` | `{action: start \| stop \| status}`: the practice web server of the HTTP lesson |
 | `POST /api/quit` | stops the app |
 
 ## The interface (`src/netra/web/`)
@@ -166,6 +171,7 @@ dependencies: edit a file and reload.
 | `js/settings.js` | Settings dialog and theme. |
 | `js/learn.js` | Learn screen: lesson list, lesson pages, practical buttons, tasks. |
 | `js/learncore.js` | Outline, button and task logic of the Learn screen. Pure, unit-tested. |
+| `js/learntools.js` | The tools a lesson can place on its page: the DNS lookup and the practice web server. |
 | `learn/index.json` | The course outline: modules and lessons, in order. |
 | `learn/<id>.html` | One lesson each. |
 
@@ -240,6 +246,18 @@ Every lesson has the same five parts, and `tests/test_learn.py` checks them:
 - **Practice packets** carry `lab: <run number>` in their row. The engine
   shows them in the live list and skips every accumulator, so they are
   never saved or counted.
+- **Tools** are empty elements with `data-tool="dns-lookup"` (optional
+  `data-name` and `data-type` set the starting values) or
+  `data-tool="http-practice"`. `js/learntools.js` fills them in. A tool is
+  real, not practice: it says what it will send before anything is sent, and
+  tasks never depend on it, so every lesson can be finished offline.
+- **A lesson says what it builds on** in `<p class="builds">`, right after
+  the lead, and goes from simple to hard: the idea, how it works, then a
+  "going deeper" part. A lesson with several practicals puts each in its own
+  `<section class="practical">`; the hint strip follows the one whose
+  button was pressed.
+- **Tables** inside a lesson use `class="lesson-table"` inside a
+  `<div class="tool-scroll">`, so a wide table scrolls in its own box.
 
 ## Tests
 
@@ -251,7 +269,7 @@ make test
 |---|---|
 | `tests/test_core.py` | decoding (including corrupt input), geo lookups, engine accounting, pcap parsing, the privileged helper's output |
 | `tests/test_features.py` | labels, watchlist, new-address detection, database upgrade, demo mode, the HTTP API and its access rules |
-| `tests/test_learn.py` | lesson scenarios, the packet anatomy, that every lesson file has all its parts and solvable tasks, the scenario and progress API |
+| `tests/test_learn.py` | lesson scenarios, the packet anatomy, every field and byte a lesson points at, that every lesson file has all its parts and solvable tasks, the DNS lookup against a local stand-in server, the practice web server, the scenario, tool and progress API |
 | `tests/js/*.test.mjs` | the filter language, number/time formatting, text-size steps, and lesson logic |
 
 All test data is synthetic.

@@ -26,7 +26,8 @@ SIZE = (1440, 900)
 WARM_UP_MS = 9000      # let sample traffic build up before the first picture
 SETTLE_MS = 2500       # wait after each step before taking the picture
 
-# (file name, JavaScript to run before the picture)
+# (file name, JavaScript to run before the picture). A step without a file
+# name only runs its JavaScript: use it when a picture needs two moves.
 STEPS = [
     ("traffic", "1"),
     ("connections", "document.querySelector('[data-mode=connections]').click()"),
@@ -39,8 +40,21 @@ STEPS = [
     ("addresses", "location.hash = 'addresses'"),
     ("address-details", "document.querySelector('#a-table tbody tr').click()"),
     ("interfaces", "document.querySelector('#d-close').click(); location.hash = 'ifaces'"),
-    ("learn", "location.hash = 'learn/layers'"),
+    ("learn-lesson", "location.hash = 'learn/dns'"),
+    # the practice web server of the HTTP lesson, started and scrolled into view
+    ("learn-tool",
+     "location.hash = 'learn/http';"
+     "setTimeout(() => document.querySelector('[data-practice=start]')?.click(), 900);"
+     "setTimeout(() => document.querySelectorAll('.practical')[1]?.scrollIntoView(), 1700)"),
+    # a practical under way: practice traffic, the hint strip, and a packet taken apart
+    (None,
+     "location.hash = 'learn/dns-in-depth';"
+     "setTimeout(() => document.querySelector('[data-do=\"scenario:dns-walk\"]')?.click(), 900)"),
+    ("learn-practical",
+     "document.querySelectorAll('#vwin .trow')[1]?.click();"
+     "setTimeout(() => [...document.querySelectorAll('.layer')].pop()?.scrollIntoView(), 900)"),
     ("statistics-light",
+     "document.querySelector('#d-close').click();"
      "document.querySelector('meta[name=color-scheme]').content = 'light';"
      "location.hash = 'stats'"),
 ]
@@ -89,7 +103,8 @@ def main():
             return
         name, script = steps.pop(0)
         view.evaluate_javascript(script, -1, None, None, None, None)
-        GLib.timeout_add(SETTLE_MS, lambda: take(name) and False)
+        after = (lambda: take(name) and False) if name else (lambda: next_step() and False)
+        GLib.timeout_add(SETTLE_MS, after)
 
     started = []
 

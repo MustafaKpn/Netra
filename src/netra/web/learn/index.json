@@ -22,11 +22,11 @@
       "title": "Applications: the part you use",
       "about": "Looking up names (DNS), the web (HTTP), and how programs share one computer.",
       "lessons": [
-        {"id": "dns", "title": "DNS: the phone book", "minutes": 12},
-        {"id": "dns-in-depth", "title": "DNS in depth", "minutes": 15},
-        {"id": "http", "title": "HTTP: how the web talks", "minutes": 12},
-        {"id": "programs-and-ports", "title": "Programs and ports", "minutes": 12},
-        {"id": "everyday-protocols", "title": "Other everyday protocols", "minutes": 10}
+        {"id": "dns", "title": "DNS: the phone book", "minutes": 12, "ready": true},
+        {"id": "dns-in-depth", "title": "DNS in depth", "minutes": 15, "ready": true},
+        {"id": "http", "title": "HTTP: how the web talks", "minutes": 12, "ready": true},
+        {"id": "programs-and-ports", "title": "Programs and ports", "minutes": 12, "ready": true},
+        {"id": "everyday-protocols", "title": "Other everyday protocols", "minutes": 10, "ready": true}
       ]
     },
     {

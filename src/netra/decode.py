@@ -35,6 +35,14 @@ IP_PROTOCOLS = {1: "ICMP", 2: "IGMP", 6: "TCP", 17: "UDP", 41: "IPv6-in-IPv4",
                 132: "SCTP"}
 ICMP_TYPES = {0: "Echo reply", 3: "Destination unreachable", 5: "Redirect",
               8: "Echo request", 11: "Time exceeded"}
+# Why a packet could not be delivered (ICMP type 3). The code says how far it got.
+ICMP_UNREACHABLE = {0: "network unreachable", 1: "host unreachable",
+                    2: "protocol unreachable", 3: "port unreachable",
+                    4: "too big and may not be split", 9: "network blocked",
+                    10: "host blocked", 13: "blocked by a filter"}
+DNS_FAILURES = {1: "the question was malformed", 2: "the server failed",
+                4: "not supported", 5: "refused"}
+NTP_MODES = {1: "peer", 2: "peer", 3: "request", 4: "reply", 5: "broadcast"}
 ICMP6_TYPES = {1: "Destination unreachable", 2: "Packet too big",
                3: "Time exceeded", 128: "Echo request", 129: "Echo reply",
                130: "Multicast listener query", 131: "Multicast listener report",
@@ -42,8 +50,8 @@ ICMP6_TYPES = {1: "Destination unreachable", 2: "Packet too big",
                135: "Neighbor solicitation", 136: "Neighbor advertisement",
                143: "Multicast listener report"}
 DNS_TYPES = {1: "A", 2: "NS", 5: "CNAME", 6: "SOA", 12: "PTR", 15: "MX",
-             16: "TXT", 28: "AAAA", 33: "SRV", 64: "SVCB", 65: "HTTPS",
-             255: "ANY"}
+             16: "TXT", 28: "AAAA", 33: "SRV", 41: "OPT", 64: "SVCB",
+             65: "HTTPS", 255: "ANY", 257: "CAA"}
 DNS_PORTS = (53, 5353, 5355)
 _HTTP_REQ = re.compile(
     rb"^(GET|POST|PUT|HEAD|DELETE|OPTIONS|PATCH|CONNECT) (\S{1,200}) HTTP/1\.[01]\r\n")
@@ -162,11 +170,19 @@ def _l4(p, proto, seg):
         elif p["service"] == "QUIC":
             p["info"] = ("QUIC handshake" if payload and payload[0] & 0x80
                          else "QUIC encrypted data")
+        elif p["service"] == "NTP" and len(payload) >= 48:
+            p["info"] = _ntp(payload)
+        elif p["service"] == "SSDP" and payload[:1].isalpha():
+            # SSDP borrows the text format of HTTP: the first line says it all
+            line = payload.split(b"\r\n", 1)[0][:60].decode("ascii", "replace")
+            p["info"] = "SSDP " + line.replace(" HTTP/1.1", "").replace("HTTP/1.1 ", "")
         else:
             p["info"] = f"{len(payload)} bytes of data"
     elif proto == 1:
         p["transport"] = p["service"] = "ICMP"
         p["info"] = ICMP_TYPES.get(seg[0], f"Type {seg[0]}") if seg else ""
+        if len(seg) > 1 and seg[0] == 3 and seg[1] in ICMP_UNREACHABLE:
+            p["info"] += f" ({ICMP_UNREACHABLE[seg[1]]})"
     elif proto == 58:
         p["transport"] = p["service"] = "ICMPv6"
         p["info"] = ICMP6_TYPES.get(seg[0], f"Type {seg[0]}") if seg else ""
@@ -301,6 +317,38 @@ def _dns(p, d) -> str:
         rcode = flags & 0x0F
         if rcode == 3:
             return f"Answer {qname}: no such name"
-        return f"Answer {tname} {qname}" if qname else "Answer"
+        if rcode in DNS_FAILURES:
+            return f"Answer {qname}: {DNS_FAILURES[rcode]}"
+        return _dns_other(d, tname, qname) or (
+            f"Answer {tname} {qname}" if qname else "Answer")
     except (IndexError, struct.error, ValueError):
         return ""
+
+
+def _dns_other(d, tname, qname) -> str:
+    """Summarise an answer that carries no address: other record types, a
+    referral to another server, or "nothing of this type"."""
+    from .dnsmsg import parse       # the full reader; only needed for these
+    msg = parse(bytes(d))
+    if not msg:
+        return ""
+    wanted = [r for r in msg["answers"] if r["tname"] == tname] or msg["answers"]
+    if wanted:
+        more = f" (+{len(wanted) - 1} more)" if len(wanted) > 1 else ""
+        return f"Answer {tname} {qname} → {wanted[0]['data'][:60]}{more}"
+    servers = [r for r in msg["authority"] if r["type"] == 2]
+    if servers:
+        more = f" (+{len(servers) - 1} more)" if len(servers) > 1 else ""
+        return f"Referral {qname} → ask {servers[0]['data']}{more}"
+    if qname:
+        return f"Answer {tname} {qname}: no record of this type"
+    return ""
+
+
+def _ntp(d) -> str:
+    """Summarise an NTP (clock-setting) message."""
+    version, mode = (d[0] >> 3) & 7, d[0] & 7
+    kind = NTP_MODES.get(mode, f"mode {mode}")
+    if mode == 4:
+        return f"NTP reply (version {version}, stratum {d[1]})"
+    return f"NTP {kind} (version {version})"

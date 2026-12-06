@@ -1,0 +1,162 @@
+<p class="lead">A <dfn>port</dfn> is how one computer holds many conversations at once: a server program waits on a fixed, well-known port, and every outgoing conversation gets a temporary port of its own.</p>
+<p class="builds"><b>Builds on:</b> lesson 5 (the port finds the program; four values identify a connection) and lessons 7 and 9 (DNS on port 53, HTTP on port 80). New here: who picks the port numbers, and what a computer answers when nothing is waiting on a port.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 310" role="img" aria-labelledby="dg-ports-t dg-ports-d">
+    <title id="dg-ports-t">Three conversations, told apart by their ports</title>
+    <desc id="dg-ports-d">This computer, 192.168.50.10, runs three conversations at once. A browser tab uses temporary port 51000 to reach port 80 on the server 203.0.113.10. A second tab uses temporary port 51001 to reach port 443 on the same server. A name lookup uses temporary port 53002 to reach port 53 on the router. The server ports are fixed and well known. The ports on this computer were picked by the system.</desc>
+    <rect class="dg-soft" x="14" y="14" width="250" height="232"/>
+    <text class="dg-t" x="28" y="38">This computer</text>
+    <text class="dg-m" x="28" y="56">192.168.50.10</text>
+    <rect class="dg-fill-out" x="28" y="70" width="222" height="46"/>
+    <text class="dg-s" x="40" y="89">browser, tab 1</text>
+    <text class="dg-m" x="40" y="107">port 51000</text>
+    <rect class="dg-fill-out" x="28" y="126" width="222" height="46"/>
+    <text class="dg-s" x="40" y="145">browser, tab 2</text>
+    <text class="dg-m" x="40" y="163">port 51001</text>
+    <rect class="dg-fill-out" x="28" y="182" width="222" height="46"/>
+    <text class="dg-s" x="40" y="201">name lookup</text>
+    <text class="dg-m" x="40" y="219">port 53002</text>
+
+    <rect class="dg-soft" x="456" y="14" width="250" height="158"/>
+    <text class="dg-t" x="470" y="38">Server</text>
+    <text class="dg-m" x="470" y="56">203.0.113.10</text>
+    <rect class="dg-fill-in" x="470" y="70" width="222" height="46"/>
+    <text class="dg-s" x="482" y="89">web server, plain</text>
+    <text class="dg-m" x="482" y="107">port 80</text>
+    <rect class="dg-fill-in" x="470" y="126" width="222" height="46" />
+    <text class="dg-s" x="482" y="145">web server, encrypted</text>
+    <text class="dg-m" x="482" y="163">port 443</text>
+
+    <rect class="dg-soft" x="456" y="182" width="250" height="64"/>
+    <text class="dg-t" x="470" y="204">Router</text>
+    <rect class="dg-fill-in" x="552" y="191" width="140" height="46"/>
+    <text class="dg-s" x="564" y="210">DNS server</text>
+    <text class="dg-m" x="564" y="228">port 53</text>
+
+    <path class="dg-line" d="M250 93H460"/><path class="dg-head" d="M470 93l-10-5v10z"/>
+    <path class="dg-line" d="M250 149H460"/><path class="dg-head" d="M470 149l-10-5v10z"/>
+    <path class="dg-line" d="M250 205H358V214H542"/><path class="dg-head" d="M552 214l-10-5v10z"/>
+
+    <text class="dg-s" x="14" y="272">Temporary ports: picked by the system,</text>
+    <text class="dg-s" x="14" y="290">one per conversation, then given back.</text>
+    <text class="dg-s" x="456" y="272">Well-known ports: fixed by agreement,</text>
+    <text class="dg-s" x="456" y="290">so everyone knows where to knock.</text>
+  </svg>
+  <figcaption>The server side of a conversation has a fixed port. Your side gets a temporary one. A reply simply swaps the two.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>A server program asks its system for a port</b>: “give me everything that arrives for port 80”. It is now <dfn>listening</dfn>.</li>
+  <li><b>Your program asks to connect</b> to an address and that port.</li>
+  <li><b>Your system picks a free temporary port</b> for your side. These are also called <dfn>ephemeral</dfn> ports (short-lived).</li>
+  <li><b>Every packet carries both ports</b>: source and destination. You pressed these fields in lesson 6.</li>
+  <li><b>The receiving system reads the destination port</b> and hands the data to the program that owns it.</li>
+  <li><b>A reply swaps the two.</b> The server's port becomes the source, your temporary port the destination. That is how the reply finds its way back to the right program.</li>
+</ol>
+
+<h3>The three ranges of port numbers</h3>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">Range</th><th scope="col">Name</th><th scope="col">Used for</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">0 to 1023</td><td>Well-known</td><td>Standard services: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS. On Linux a program needs special rights to listen here.</td></tr>
+    <tr><td class="mono">1024 to 49151</td><td>Registered</td><td>Other services by agreement: 5432 PostgreSQL, 8080 a second web server.</td></tr>
+    <tr><td class="mono">49152 to 65535</td><td>Dynamic</td><td>Temporary ports. Linux picks from 32768 to 60999 unless told otherwise.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Going deeper: four things that surprise people</h3>
+<ul>
+  <li><b>It is five values, not four.</b> Lesson 5 said two addresses and two ports identify a connection. The fifth value is the transport protocol. TCP port 53 and UDP port 53 are two different doors.</li>
+  <li><b>One server port serves thousands of users at once.</b> Every connection to port 443 has the same destination, but a different source address or source port. So all five values together are still unique.</li>
+  <li><b>A port number is a custom, not a law.</b> Any program can listen on any free port. The Protocol column in this app is a guess from the port number, unless the app recognises the content itself.</li>
+  <li><b>Ports belong to the two ends, not the network.</b> A router on the way reads only the IP header (lesson 4) and never needs the port. Your home router is the one exception, and module 4 explains why.</li>
+</ul>
+
+<h3>What happens when you knock on a port</h3>
+<p>There are four possible outcomes. Each one looks different in the packet list, and each gives a different error message in a program.</p>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">The port is…</th><th scope="col">What comes back</th><th scope="col">What a program reports</th></tr></thead>
+  <tbody>
+    <tr><td><b>Open</b> (TCP)</td><td><code>[SYN, ACK]</code>: a program is listening</td><td>It connects</td></tr>
+    <tr><td><b>Closed</b> (TCP)</td><td><code>[RST, ACK]</code>: the system itself says no</td><td>“Connection refused”, at once</td></tr>
+    <tr><td><b>Closed</b> (UDP)</td><td>An ICMP error: “port unreachable”</td><td>“Connection refused”, or nothing</td></tr>
+    <tr><td><b>Filtered</b></td><td>Nothing. A firewall threw the packet away</td><td>“Connection timed out”, after a long wait</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b><dfn>RST</dfn></b> (reset) is a TCP flag that means “stop, there is no conversation here”.</li>
+  <li><b>UDP has no flags and no “no”.</b> So the refusal arrives as a different protocol: <dfn>ICMP</dfn> (Internet Control Message Protocol), the network's own error messages. Module 4 covers it.</li>
+  <li><b>Silence costs time.</b> The sender cannot tell “thrown away” from “lost”. So it tries again after 1 second, then 2, then 4, before it gives up.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical 1: follow one reply home</h3>
+  <ol>
+    <li>Play the scenario from lesson 5 again. This time, watch the ports.
+      <p><button type="button" class="btn primary" data-do="scenario:two-programs">Play “two programs” (22 packets)</button></p></li>
+    <li>Add <code>port:443</code> to the filter, after the <code>lab:</code> part, with a space between them.</li>
+    <li>Click a row that was <b>received</b>. In the <b>TCP</b> box, read <b>Source port</b> (443) and <b>Destination port</b> (51001).</li>
+    <li>Now click a row that was <b>sent</b>. The two numbers are swapped.</li>
+  </ol>
+  <p class="task" data-task="open-reply-443" data-match='{"lab": true, "dir": "in", "sp": 443}'
+     data-prompt="Add port:443 to the filter, then click a row that was received."
+     data-hint="the From column must end in :443 and the direction must be received">Open a packet that came <b>from</b> port 443.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 2: knock on four ports</h3>
+  <ol>
+    <li>Play the scenario. Your computer tries four ports on the same server.
+      <p><button type="button" class="btn primary" data-do="scenario:open-and-closed">Play “open and closed” (15 packets)</button></p></li>
+    <li><b>Port 22 is open.</b> The first rows are <code>[SYN]</code>, <code>[SYN, ACK]</code>, <code>[ACK]</code>. Then the server program speaks first. Click the row that starts with <code>SSH-2.0</code>.</li>
+  </ol>
+  <p class="task" data-task="open-greeting" data-match='{"lab": true, "dir": "in", "info": "SSH-2.0"}'
+     data-prompt="Click the row whose Details start with SSH-2.0."
+     data-hint="its Details start with SSH-2.0-OpenSSH">Open the greeting from the program on port 22.</p>
+  <ol start="3">
+    <li><b>Port 8081 is closed.</b> Find the <code>[SYN]</code> to port 8081. The very next row is the answer. Click it.</li>
+    <li>In the <b>TCP</b> box, read <b>Flags</b>: RST, “abort the connection immediately”.</li>
+  </ol>
+  <p class="task" data-task="open-refused" data-match='{"lab": true, "dir": "in", "info": "[RST, ACK]"}'
+     data-prompt="Click the row whose Details say [RST, ACK]."
+     data-hint="its Details say [RST, ACK], right after the [SYN] to port 8081">Open the refusal.</p>
+  <ol start="5">
+    <li><b>UDP port 33434 is closed.</b> Find the row with <code>5 bytes of data</code>. The row under it is the answer. Its Protocol is ICMP, not UDP. Click it.</li>
+    <li>Count the boxes: Link, IPv4, ICMP. There is no UDP box, and so no port fields.</li>
+    <li>Read <b>Packet that caused this</b>. The error quotes your own packet, ports included. That is how your system knows which program to tell.</li>
+  </ol>
+  <p class="task" data-task="open-unreachable" data-match='{"lab": true, "dir": "in", "info": "port unreachable"}'
+     data-prompt="Click the row that says Destination unreachable (port unreachable)."
+     data-hint="its Protocol is ICMP and its Details say port unreachable">Open the ICMP error.</p>
+  <ol start="8">
+    <li><b>Port 23 is filtered.</b> Look at the last three rows. The same <code>[SYN]</code>, three times, all <b>sent</b>. Nothing comes back.</li>
+    <li>In this practice run they are a fraction of a second apart. On a real network the gaps are 1, 2 and 4 seconds.</li>
+  </ol>
+</section>
+
+<section class="practical">
+  <h3>Practical 3: your own programs</h3>
+  <p>This part uses your real traffic.</p>
+  <ol>
+    <li>Show real traffic only.
+      <p><button type="button" class="btn" data-do="filter:-is:lab">Show real traffic</button></p></li>
+    <li>Read the <b>Program</b> column. The app finds the program by looking up who owns the port on your side.</li>
+    <li>Switch to <b>Connections</b>. One row is one set of five values.</li>
+    <li>Type <code>port:443</code> in the filter box. Every row has a different temporary port on your side.</li>
+    <li>In a terminal, run <code>ss -tln</code>. It lists every TCP port your own computer is listening on.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>A packet arrives with source port 443 and destination port 51001. Who sent it, and which side is the server?</summary>
+  <p>The server sent it. 443 is the well-known port, so that is the server side. 51001 is the temporary port of the program on your computer.</p></details>
+<details class="quiz"><summary>A program says “connection refused” at once. Another says “connection timed out” after a minute. What happened on the network each time?</summary>
+  <p>Refused: the other system answered with <code>[RST]</code>, so the computer is there but the port is closed. Timed out: nothing came back at all. A firewall dropped the packets, or the computer is not there.</p></details>
+<details class="quiz"><summary>Why can a closed UDP port not answer with a reset, as TCP does?</summary>
+  <p>UDP has no flags and no connection to reset. So the system answers with an ICMP error that quotes the packet instead.</p></details>
+<details class="quiz"><summary>A web server on port 443 has 10,000 users connected. All packets go to the same address and port. How does it keep them apart?</summary>
+  <p>By the other values. Each connection has a different source address or source port. All five values together are unique.</p></details>
+<details class="quiz"><summary>The Protocol column says “HTTP” for a packet to port 8080. Is it certainly HTTP?</summary>
+  <p>No. That is a guess from the port number. Any program may use port 8080. It is certain only when the Details show a real HTTP line.</p></details>

@@ -74,3 +74,18 @@ export function taskMatches(want, row) {
   }
   return true;
 }
+
+/** The tools a lesson may place on its page with data-tool (see learntools.js). */
+export const TOOLS = ['dns-lookup', 'http-practice'];
+
+/**
+ * The records of a DNS lookup result as one flat list of table rows, in the
+ * order they travelled: answers, then authority, then additional.
+ */
+export function lookupRows(result) {
+  const sections = [['Answer', result.answers], ['Authority', result.authority],
+    ['Additional', result.additional]];
+  return sections.flatMap(([section, records]) => (records || []).map((record) => ({
+    section, name: record.name || '.', type: record.tname, keep: record.keep, data: record.data,
+  })));
+}

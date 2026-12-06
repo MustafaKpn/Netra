@@ -1,0 +1,126 @@
+<p class="lead">Before your computer can send a packet to a name, it asks a <dfn>DNS</dfn> server (Domain Name System) for the address behind that name, and remembers the answer for a while.</p>
+<p class="builds"><b>Builds on:</b> lesson 5 (a name is turned into an IP address) and lesson 6 (reading bytes and hex). New here: what the question and the answer look like, byte by byte.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 300" role="img" aria-labelledby="dg-dns-t dg-dns-d">
+    <title id="dg-dns-t">One DNS lookup</title>
+    <desc id="dg-dns-d">This computer sends a question to the DNS server on port 53: transaction ID 1a01, what is the type A record of lab.example. The server sends an answer with the same ID: 203.0.113.10, keep it for 300 seconds. The computer stores the answer in its memory, so for the next 300 seconds it sends no packet for this name.</desc>
+    <rect class="dg-box" x="20" y="16" width="200" height="54"/>
+    <text class="dg-t" x="120" y="38" text-anchor="middle">This computer</text>
+    <text class="dg-m" x="120" y="58" text-anchor="middle">192.168.50.10</text>
+    <rect class="dg-box" x="500" y="16" width="200" height="54"/>
+    <text class="dg-t" x="600" y="38" text-anchor="middle">DNS server</text>
+    <text class="dg-m" x="600" y="58" text-anchor="middle">192.168.50.1 port 53</text>
+    <path class="dg-line dg-dash" d="M120 70V200"/><path class="dg-line dg-dash" d="M600 70V200"/>
+
+    <text class="dg-t" x="360" y="98" text-anchor="middle">1. Question</text>
+    <text class="dg-m" x="360" y="116" text-anchor="middle">ID 1a01   lab.example   type A ?</text>
+    <path class="dg-out" d="M120 126H590"/><path class="dg-head-out" d="M600 126l-10-5v10z"/>
+
+    <text class="dg-t" x="360" y="158" text-anchor="middle">2. Answer</text>
+    <text class="dg-m" x="360" y="176" text-anchor="middle">ID 1a01   203.0.113.10   keep 300 s</text>
+    <path class="dg-in" d="M600 186H130"/><path class="dg-head-in" d="M120 186l10-5v10z"/>
+
+    <rect class="dg-hi" x="20" y="218" width="330" height="66"/>
+    <text class="dg-t" x="36" y="242">3. Memory (the cache)</text>
+    <text class="dg-m" x="36" y="266">lab.example = 203.0.113.10   300 s</text>
+    <text class="dg-s" x="372" y="246">For the next 300 seconds, a lookup of</text>
+    <text class="dg-s" x="372" y="264">this name sends no packet at all.</text>
+  </svg>
+  <figcaption>One lookup is two packets: a question out, an answer back. The same number (the ID) is in both. The answer says how long it may be kept.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>A program wants to reach a name.</b> For example a browser and <code>lab.example</code>.</li>
+  <li><b>The system checks its memory first.</b> This memory is called the <dfn>cache</dfn>. A fresh answer there means no packet is sent.</li>
+  <li><b>If not, it sends a question.</b> One small UDP packet to port 53 of the DNS server your computer was told to use. In most homes that is the router.</li>
+  <li><b>The server answers</b> with one or more <dfn>records</dfn>. A record is one fact about a name, such as “its IPv4 address is 203.0.113.10”.</li>
+  <li><b>Each record carries a time to live</b> (<dfn>TTL</dfn>), in seconds. The answer may be reused for that long.</li>
+  <li><b>Only now does the program connect.</b> Every web visit you saw in earlier lessons started with these two packets.</li>
+</ol>
+
+<h3>Inside a DNS message</h3>
+<p>The question and the answer use the <b>same layout</b>. An answer is the question with records added behind it.</p>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">Part</th><th scope="col">Size</th><th scope="col">What it holds</th></tr></thead>
+  <tbody>
+    <tr><td><b>ID</b></td><td>2 bytes</td><td>A number the asker picks. The answer copies it.</td></tr>
+    <tr><td><b>Flags</b></td><td>2 bytes</td><td>Question or answer, and whether it worked.</td></tr>
+    <tr><td><b>Four counts</b></td><td>2 bytes each</td><td>How many questions, answers, and two more kinds of record follow (lesson 8).</td></tr>
+    <tr><td><b>Question</b></td><td>varies</td><td>The name, the <dfn>type</dfn> of record wanted, and a class (always 1, “internet”).</td></tr>
+    <tr><td><b>Records</b></td><td>varies</td><td>Only in answers. Each has a name, type, TTL and the data.</td></tr>
+  </tbody>
+</table></div>
+<p>The first three rows are the <b>header</b>. It is always 12 bytes. So the question always starts at byte 12 of the message.</p>
+
+<h3>Going deeper: four details</h3>
+<ul>
+  <li><b>Two types to start with.</b> Type <code>A</code> asks for an IPv4 address. Type <code>AAAA</code> asks for an IPv6 address (four times as long, so four As).</li>
+  <li><b>Why the ID matters.</b> Programs often ask for <code>A</code> and <code>AAAA</code> at the same moment. The answers can come back in any order. The ID says which answer belongs to which question.</li>
+  <li><b>Why UDP.</b> One small question, one small answer. Opening a TCP connection first would take three extra packets. If the answer gets lost, the computer simply asks again.</li>
+  <li><b>“No” is an answer too.</b> A name that does not exist gets an answer with zero records and the result <dfn>NXDOMAIN</dfn> (non-existent domain).</li>
+</ul>
+
+<h3>How a name is written in bytes</h3>
+<ol class="steps">
+  <li><b>A name is split at the dots</b> into <dfn>labels</dfn>: <code>lab</code> and <code>example</code>.</li>
+  <li><b>Each label is written as its length, then its letters.</b> <code>03 6c 61 62</code> is 3, then “lab”.</li>
+  <li><b>Then the next label.</b> <code>07 65 78 61 6d 70 6c 65</code> is 7, then “example”.</li>
+  <li><b>A zero ends the name.</b> <code>00</code>. No dots are ever sent.</li>
+</ol>
+
+<section class="practical">
+  <h3>Practical 1: three lookups</h3>
+  <ol>
+    <li>Play the scenario. Your computer asks three questions.
+      <p><button type="button" class="btn primary" data-do="scenario:dns-basics">Play “DNS basics” (6 packets)</button></p></li>
+    <li>Click the first row. Its Details say <code>Query A lab.example</code>.</li>
+    <li>In <b>Inside this packet</b>, open the <b>DNS</b> box. Read <b>Transaction ID</b>: <code>0x1a01</code>.</li>
+    <li>Press <b>Question</b>. In the bytes below, find <code>03</code>, then <code>lab</code> on the right, then <code>07</code>, then <code>example</code>, then <code>00</code>.</li>
+  </ol>
+  <p class="task" data-task="open-question" data-match='{"lab": true, "dir": "out", "dp": 53, "sp": 53101}'
+     data-prompt="Click the first row: Query A lab.example."
+     data-hint="it is the first row, and its Details say Query A lab.example">Open the question for the <code>A</code> record of <code>lab.example</code>.</p>
+  <ol start="5">
+    <li>Look at rows 1 to 4. Two questions went out, then two answers came back <b>in the other order</b>.</li>
+    <li>Find the answer to your question. Its Details say <code>Answer lab.example → 203.0.113.10</code>. Click it.</li>
+    <li>Check <b>Transaction ID</b>. It is <code>0x1a01</code> again. That is how the computer knows.</li>
+    <li>Press <b>Answer</b>. Read the note: the record may be reused for 5 minutes (TTL 300).</li>
+    <li>The last four bytes that light up are <code>cb 00 71 0a</code>. Work them out as in lesson 6: 203, 0, 113, 10.</li>
+  </ol>
+  <p class="task" data-task="open-answer" data-match='{"lab": true, "dir": "in", "dp": 53101}'
+     data-prompt="Click the answer that gives 203.0.113.10."
+     data-hint="its Details say Answer lab.example → 203.0.113.10; it is the fourth row">Open the answer that has the same ID as your question.</p>
+  <ol start="10">
+    <li>Click the last row. Its Details say <code>no such name</code>.</li>
+    <li>Read <b>Result</b>: No such name (NXDOMAIN). Read <b>Answers</b>: 0.</li>
+  </ol>
+  <p class="task" data-task="open-no-name" data-match='{"lab": true, "dir": "in", "dp": 53103}'
+     data-prompt="Click the last row: the answer that says no such name."
+     data-hint="it is the last row; its Details end with no such name">Open the answer for the name that does not exist.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 2: a real lookup</h3>
+  <p>This part is real. It sends one question to the DNS server your computer uses.</p>
+  <div data-tool="dns-lookup" data-name="example.org" data-type="A"></div>
+  <ol>
+    <li>Press <b>Look up</b>. Read the <b>Keep for</b> column. That is the TTL.</li>
+    <li>Wait ten seconds and press <b>Look up</b> again. The time is usually lower now. The server did not ask again: it answered from its own cache, and the clock kept running.</li>
+    <li>Change the type to <code>AAAA</code> and look up again. Same name, a different kind of address.</li>
+    <li>Type <code>nothing.invalid</code> and look up. Names ending in <code>.invalid</code> never exist, so the result is NXDOMAIN.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>You open the same website twice in one minute. Why is there usually no DNS packet the second time?</summary>
+  <p>The answer is still in the cache. Its TTL has not run out, so the computer reuses it.</p></details>
+<details class="quiz"><summary>Two answers arrive at the same moment. How does the computer know which question each one belongs to?</summary>
+  <p>By the transaction ID. Each answer copies the ID of its question.</p></details>
+<details class="quiz"><summary>The bytes <code>03 77 77 77 00</code> are a name. Which name?</summary>
+  <p>Length 3, then the letters <code>77 77 77</code> = “www”, then <code>00</code> for the end. The name is <b>www</b>.</p></details>
+<details class="quiz"><summary>A site moves to a new address. Its record had a TTL of 3600. How long can computers keep going to the old address?</summary>
+  <p>Up to one hour (3,600 seconds). Until then, caches may still hold the old record. This is why people lower the TTL before a move.</p></details>
+<details class="quiz"><summary>At which byte of a DNS message does the question start, and why is it always the same?</summary>
+  <p>At byte 12. The header (ID, flags and four counts) is always exactly 12 bytes.</p></details>

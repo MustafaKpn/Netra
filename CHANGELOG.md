@@ -3,6 +3,51 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 2.1.0
+
+### Added
+
+- **Module 2 of the course: five new lessons** (7 to 11), about the part of
+  the network you use directly.
+  - **DNS: the phone book.** Question, answer, the ID that pairs them, the
+    time to live, and how a name is written in bytes.
+  - **DNS in depth.** The tree of servers, the walk a resolver does for you,
+    eight record types, aliases, and the pointer that saves space.
+  - **HTTP: how the web talks.** Methods, status codes, and the headers
+    behind redirects, cookies and "not modified".
+  - **Programs and ports.** Who picks port numbers, and what comes back from
+    an open, a closed and a filtered port.
+  - **Other everyday protocols.** A five-question method for any protocol,
+    tried on NTP, mDNS, SSDP and SSH.
+- **Lessons now build on each other in the open.** Each one starts by naming
+  the lessons it builds on and what is new, then goes from simple to hard.
+- **Six new practice scenarios:** DNS basics, DNS records, DNS walk, HTTP
+  session, open and closed, everyday protocols.
+- **A DNS lookup tool inside the DNS lessons.** It asks one real question and
+  shows every record of the answer, how long each may be kept, and which
+  server answered. It asks the DNS server your computer already uses, and
+  only when you press the button. It is switched off in demo mode.
+- **A practice web server inside the HTTP lesson**, for real, readable HTTP.
+  It runs on this computer only, starts when you press the button, and stops
+  by itself after 20 minutes.
+- **Inside this packet explains more.**
+  - DNS: every flag, the authority and additional records, and mail, text,
+    alias, name-server and reverse records.
+  - NTP: stratum and the four timestamps.
+  - mDNS and SSDP get their own boxes.
+  - HTTP: what each common header is for, and the body.
+  - ICMP errors: the reason, and the packet that caused the error.
+
+### Changed
+
+- The Details column says more: "Referral … ask ns1.lab.example", "Answer MX
+  …", "NTP reply (version 4, stratum 2)", "Destination unreachable (port
+  unreachable)".
+- A DNS record in the packet view reads `name TYPE data`, as DNS tools write
+  it (it was `name = data`).
+- While you work on a practical, the hint strip follows that practical, not
+  the first unfinished task of the lesson.
+
 ## 2.0.0
 
 ### Changed

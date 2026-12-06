@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lessonList, progressOf, nextLesson, parseAction, taskMatches }
+import { lessonList, progressOf, nextLesson, parseAction, taskMatches, lookupRows, TOOLS }
   from '../../src/netra/web/js/learncore.js';
 import { hexDump, hexSpans } from '../../src/netra/web/js/format.js';
 import { parseQuery, termMatches } from '../../src/netra/web/js/filter.js';
@@ -22,7 +22,8 @@ test('progress counts only lessons that exist yet', () => {
   const lessons = lessonList(course);
   const ready = lessons.filter((l) => l.ready).length;
   assert.deepEqual(progressOf(lessons, []), { total: 44, ready, done: 0 });
-  assert.equal(progressOf(lessons, ['your-lab', 'dns', 'unknown']).done, 1);
+  // 'udp' is in the outline but not written yet, so it cannot count as done
+  assert.equal(progressOf(lessons, ['your-lab', 'udp', 'unknown']).done, 1);
   assert.equal(nextLesson(lessons, []).id, 'your-lab');
   assert.equal(nextLesson(lessons, ['your-lab']).id, 'rules-of-the-road');
   assert.equal(nextLesson(lessons, lessons.map((l) => l.id)), null);
@@ -72,4 +73,23 @@ test('practice traffic can be filtered by run', () => {
   assert.ok(!match('lab:3', real));
   assert.ok(match('is:lab', row));
   assert.ok(!match('is:lab', real));
+});
+
+test('a lookup result becomes table rows in the order the records travelled', () => {
+  const rows = lookupRows({
+    answers: [{ name: 'lab.example', tname: 'MX', keep: '1 hour', data: '10 mail.lab.example' }],
+    authority: [],
+    additional: [{ name: '', tname: 'A', keep: '5 minutes', data: '203.0.113.25' }],
+  });
+  assert.deepEqual(rows.map((r) => [r.section, r.name, r.type]),
+    [['Answer', 'lab.example', 'MX'], ['Additional', '.', 'A']]);
+  assert.deepEqual(lookupRows({}), []);
+});
+
+test('every tool a lesson uses is one the page knows', () => {
+  const folder = new URL('../../src/netra/web/learn/', import.meta.url);
+  for (const id of lessonList(course).filter((l) => l.ready).map((l) => l.id)) {
+    const html = readFileSync(new URL(`${id}.html`, folder), 'utf8');
+    for (const [, tool] of html.matchAll(/data-tool="([^"]+)"/g)) assert.ok(TOOLS.includes(tool), tool);
+  }
 });

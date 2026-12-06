@@ -5,6 +5,7 @@
 // practical, and checks. Lessons are our own files, so their HTML is trusted.
 //
 // Lesson buttons carry data-do="scenario:web-visit" (see learncore.js).
+// A lesson may also place a tool with data-tool="dns-lookup" (see learntools.js).
 // A task is an element with data-task and data-match: it is ticked off when
 // the learner opens a packet that matches.
 
@@ -12,6 +13,7 @@ import { $, $$, esc, toast, announce } from './dom.js';
 import { app, on, emit } from './state.js';
 import { api } from './api.js';
 import { lessonList, progressOf, nextLesson, parseAction, taskMatches } from './learncore.js';
+import { mountTools } from './learntools.js';
 
 const state = {
   lessons: [],          // flattened outline
@@ -20,6 +22,7 @@ const state = {
   tasks: new Set(),     // "lesson-id/task-id" of finished tasks
   current: null,        // the lesson on screen
   practical: false,     // a practical button of that lesson was pressed
+  section: null,        // the practical that button belongs to
   loaded: false,
 };
 
@@ -93,6 +96,7 @@ async function showLesson(id) {
 
   state.current = lesson;
   state.practical = false;
+  state.section = null;
   const after = state.lessons.find((item) => item.number > lesson.number && item.ready);
   page.innerHTML = `
     <header class="lesson-h">
@@ -106,6 +110,7 @@ async function showLesson(id) {
     : '<span class="muted">This is the last lesson so far. More arrive with the next versions.</span>'}
     </footer>`;
   page.scrollTop = 0;
+  mountTools(page);
   drawTasks();
   drawDoneButton();
   drawOutline();
@@ -126,6 +131,14 @@ const taskKey = (el) => `${state.current.id}/${el.dataset.task}`;
 /** Tasks of the lesson on screen that are not ticked off yet, in order. */
 const openTasks = () => (state.current
   ? $$('[data-task]', page).filter((el) => !state.tasks.has(taskKey(el))) : []);
+
+/**
+ * The task to talk about: the first open one in the practical the learner is
+ * working on, or else the first open one of the lesson.
+ */
+function nextTask(pending = openTasks()) {
+  return pending.find((el) => state.section?.contains(el)) || pending[0];
+}
 
 function drawTasks() {
   for (const el of $$('[data-task]', page)) {
@@ -148,7 +161,8 @@ function checkTask(row) {
   const hit = pending.find((el) => taskMatches(JSON.parse(el.dataset.match), row));
   if (!hit) {
     // Only comment on practice packets; real traffic is not part of the task.
-    if (row.lab && pending[0].dataset.hint) toast(`Not that one. Hint: ${pending[0].dataset.hint}`, 6000);
+    const hint = nextTask(pending).dataset.hint;
+    if (row.lab && hint) toast(`Not that one. Hint: ${hint}`, 6000);
     return;
   }
   state.tasks.add(taskKey(hit));
@@ -164,6 +178,7 @@ async function runAction(button) {
   const action = parseAction(button.dataset.do);
   if (!action) return;
   state.practical = true;          // from here on, the lesson bar follows the learner
+  state.section = button.closest('.practical');
   if (action.kind === 'view') { emit('show-view', action.value); return; }
   if (action.kind === 'filter') { emit('set-filter', action.value); return; }
   button.disabled = true;
@@ -180,7 +195,7 @@ function updateBar() {
   const lesson = state.current;
   bar.hidden = !lesson || !state.practical || app.view === 'learn';
   if (bar.hidden) return;
-  const task = openTasks()[0];
+  const task = nextTask();
   $('#lesson-bar-text').innerHTML = `<b>Lesson ${lesson.number}: ${esc(lesson.title)}.</b> ${
     task ? esc(task.dataset.prompt || task.textContent.replace(/^Task/, '').trim())
       : 'No open tasks. Go back to continue.'}`;

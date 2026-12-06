@@ -20,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, geo, scenarios
+from . import __version__, geo, lookup, scenarios
 from .dissect import dissect
 
 WEB_DIR = Path(__file__).parent / "web"
@@ -345,6 +345,32 @@ class Handler(BaseHTTPRequestHandler):
             return self._error(404, "Unknown scenario")
         run, count = scenarios.play(self.app.engine, name)
         self._json({"ok": True, "name": name, "run": run, "packets": count})
+
+    def api_post_lookup(self, body):
+        """The lessons' DNS lookup tool: one real question to this computer's
+        own DNS server."""
+        if self.app.demo:
+            return self._error(409, "Lookups are off in demo mode, because a "
+                                    "lookup sends a real question to the network.")
+        try:
+            self._json({"ok": True, **lookup.lookup(body.get("name", ""),
+                                                    body.get("type", "A"))})
+        except lookup.LookupError_ as exc:
+            self._error(422, str(exc))
+
+    def api_post_practice(self, body):
+        """Start, stop or ask about the practice web server of the HTTP lesson."""
+        action = body.get("action", "status")
+        practice = self.app.practice
+        if action == "start":
+            state = practice.start()
+        elif action == "stop":
+            state = practice.stop()
+        elif action == "status":
+            state = practice.status()
+        else:
+            raise ValueError("unknown action")
+        self._json({"ok": True, **state})
 
     def api_post_learn(self, body):
         """Remember that a lesson or a lesson task is done (or not)."""

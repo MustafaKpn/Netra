@@ -1,0 +1,145 @@
+<p class="lead"><dfn>HTTP</dfn> (Hypertext Transfer Protocol) is a conversation in plain text: a program sends a <b>request</b> that says what it wants, and the server sends back a <b>response</b> that says how it went.</p>
+<p class="builds"><b>Builds on:</b> lesson 4 (HTTP is the innermost envelope, inside TCP), lesson 6 (letters are bytes) and lesson 7 (the DNS lookup that comes first). New here: how to read every line of a request and a response.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 300" role="img" aria-labelledby="dg-http-t dg-http-d">
+    <title id="dg-http-t">The parts of an HTTP request and response</title>
+    <desc id="dg-http-d">Two messages side by side with the same four parts. The request: a first line with method POST, path /notes and version; headers, one per line, as name and value; an empty line; then the body, the data being sent. The response: a first line with version, status code 201 and the word Created; headers; an empty line; then the body.</desc>
+    <text class="dg-t" x="20" y="24">Request (sent)</text>
+    <rect class="dg-fill-out" x="20" y="36" width="330" height="44"/>
+    <text class="dg-m" x="34" y="63">POST /notes HTTP/1.1</text>
+    <rect class="dg-box" x="20" y="80" width="330" height="92"/>
+    <text class="dg-m" x="34" y="104">Host: lab.example</text>
+    <text class="dg-m" x="34" y="126">Content-Type: application/…</text>
+    <text class="dg-m" x="34" y="148">Content-Length: 27</text>
+    <rect class="dg-soft" x="20" y="172" width="330" height="28"/>
+    <text class="dg-s" x="34" y="191">(an empty line)</text>
+    <rect class="dg-box" x="20" y="200" width="330" height="44"/>
+    <text class="dg-m" x="34" y="227">title=Hello&amp;text=First+note</text>
+
+    <text class="dg-t" x="370" y="24">Response (received)</text>
+    <rect class="dg-fill-in" x="370" y="36" width="330" height="44"/>
+    <text class="dg-m" x="384" y="63">HTTP/1.1 201 Created</text>
+    <rect class="dg-box" x="370" y="80" width="330" height="92"/>
+    <text class="dg-m" x="384" y="104">Location: /notes/1</text>
+    <text class="dg-m" x="384" y="126">Content-Length: 0</text>
+    <rect class="dg-soft" x="370" y="172" width="330" height="28"/>
+    <text class="dg-s" x="384" y="191">(an empty line)</text>
+    <rect class="dg-box" x="370" y="200" width="330" height="44"/>
+    <text class="dg-s" x="384" y="227">(no body this time)</text>
+
+    <text class="dg-s" x="20" y="270">1. First line: what is wanted, or how it went.</text>
+    <text class="dg-s" x="20" y="288">2. Headers: facts about the message, one per line.</text>
+    <text class="dg-s" x="370" y="270">3. Empty line: the headers are finished.</text>
+    <text class="dg-s" x="370" y="288">4. Body: the content itself, if there is any.</text>
+  </svg>
+  <figcaption>Both messages have the same four parts. Only the first line differs: a request starts with a method, a response starts with a status code.</figcaption>
+</figure>
+
+<h3>How it works</h3>
+<ol class="steps">
+  <li><b>The name is looked up</b> (lesson 7), and <b>a TCP connection is opened</b> to port 80 of that address.</li>
+  <li><b>The program sends a request.</b> Its first line has three parts: a <dfn>method</dfn> (what to do), a <dfn>path</dfn> (to what), and the version.</li>
+  <li><b>Headers follow, one per line.</b> Each is <code>Name: value</code>.</li>
+  <li><b>An empty line ends the headers.</b> In bytes: <code>0d 0a 0d 0a</code>, two line ends in a row.</li>
+  <li><b>The server sends a response.</b> Its first line has the version, a three-digit <dfn>status code</dfn>, and the code in words.</li>
+  <li><b>The connection stays open.</b> The next request uses it again, with no new handshake.</li>
+</ol>
+
+<h3>Methods: what to do</h3>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">Method</th><th scope="col">Meaning</th><th scope="col">Has a body?</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET</code></td><td>Give me this. Must not change anything on the server.</td><td>No</td></tr>
+    <tr><td><code>HEAD</code></td><td>Like GET, but send only the headers.</td><td>No</td></tr>
+    <tr><td><code>POST</code></td><td>Here is data. Do something with it (save a note, log in).</td><td>Yes</td></tr>
+    <tr><td><code>PUT</code></td><td>Store this at exactly this path, replacing what is there.</td><td>Yes</td></tr>
+    <tr><td><code>DELETE</code></td><td>Remove this.</td><td>No</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Status codes: how it went</h3>
+<p>The <b>first digit</b> tells you the kind of result. Learn the five kinds, and any code makes sense.</p>
+<div class="tool-scroll"><table class="lesson-table">
+  <thead><tr><th scope="col">Codes</th><th scope="col">Kind</th><th scope="col">Common examples</th></tr></thead>
+  <tbody>
+    <tr><td><code>1xx</code></td><td>Wait, more is coming</td><td>100 Continue</td></tr>
+    <tr><td><code>2xx</code></td><td>It worked</td><td>200 OK, 201 Created</td></tr>
+    <tr><td><code>3xx</code></td><td>Look somewhere else</td><td>301 Moved Permanently, 304 Not Modified</td></tr>
+    <tr><td><code>4xx</code></td><td>The request cannot be done as asked</td><td>404 Not Found, 403 Forbidden</td></tr>
+    <tr><td><code>5xx</code></td><td>The server could not do it</td><td>500 Internal Server Error, 503 Service Unavailable</td></tr>
+  </tbody>
+</table></div>
+
+<h3>Going deeper: five headers that do real work</h3>
+<ul>
+  <li><b><code>Host</code>: which site.</b> In lesson 5 the name was only used to find the address. But one address can hold hundreds of sites. So the request says the name again, and the server picks the right site.</li>
+  <li><b><code>Content-Length</code>: where the body ends.</b> TCP delivers a stream of bytes with no marks in it. This header tells the reader how many bytes belong to this message.</li>
+  <li><b><code>Location</code>: where to go instead.</b> It comes with a 3xx code. The program sends a new request to that path by itself. This is a <dfn>redirect</dfn>.</li>
+  <li><b><code>Set-Cookie</code> and <code>Cookie</code>: memory.</b> HTTP itself forgets you after every response. So the server hands out a value, and the program sends it back with every later request. That is how a site knows you are logged in.</li>
+  <li><b><code>ETag</code> and <code>If-None-Match</code>: do not send it twice.</b> The server labels a page with a fingerprint. Next time the program asks “send it only if the fingerprint changed”. If not, the answer is <code>304</code> with no body.</li>
+</ul>
+<p><b>All of this is readable by anyone on the way.</b> That is why almost every real site now uses HTTPS: the same messages, wrapped in encryption (module 6). The app can read the lines below only because this traffic is plain HTTP.</p>
+
+<section class="practical">
+  <h3>Practical 1: six requests, one connection</h3>
+  <ol>
+    <li>Play the scenario.
+      <p><button type="button" class="btn primary" data-do="scenario:http-session">Play “HTTP session” (20 packets)</button></p></li>
+    <li>Count the rows that say <code>[SYN]</code>. There is one. All six requests share one connection.</li>
+    <li>Click the first <code>HTTP/1.1 200 OK</code>. In the <b>HTTP</b> box, find <b>Set-Cookie</b>.</li>
+    <li>Press <b>Body</b>. The bytes of the page light up. The Content-Length header says 13, and 13 bytes light up.</li>
+  </ol>
+  <p class="task" data-task="open-ok" data-match='{"lab": true, "dir": "in", "info": "200 OK"}'
+     data-prompt="Click the first row that says HTTP/1.1 200 OK."
+     data-hint="its Details say HTTP/1.1 200 OK">Open a response that says <code>200 OK</code>.</p>
+  <ol start="5">
+    <li>Click the next row, <code>GET /old</code>. Find the <b>Cookie</b> header. The program sends the value back, as asked.</li>
+    <li>Click the response under it: <code>301 Moved Permanently</code>. Read <b>Location</b>: <code>/new</code>.</li>
+    <li>Look at the row after it. The program asks for <code>/new</code> without being told to by a person.</li>
+  </ol>
+  <p class="task" data-task="open-redirect" data-match='{"lab": true, "dir": "in", "info": "301"}'
+     data-prompt="Click the row that says 301 Moved Permanently."
+     data-hint="its Details say HTTP/1.1 301 Moved Permanently">Open the redirect.</p>
+  <ol start="8">
+    <li>Click <code>POST /notes</code>. This request has a body. Press <b>Body</b> and read it on the right of the bytes.</li>
+    <li>Find the empty line: just before the body, the bytes are <code>0d 0a 0d 0a</code>.</li>
+  </ol>
+  <p class="task" data-task="open-post" data-match='{"lab": true, "dir": "out", "info": "POST /notes"}'
+     data-prompt="Click the row that says POST /notes."
+     data-hint="its Details say POST /notes">Open the request that sends data.</p>
+  <ol start="10">
+    <li>Click the last <code>GET /</code>. Find <b>If-None-Match</b>: the fingerprint from the first response.</li>
+    <li>Click the response: <code>304 Not Modified</code>. There is no Body field. The page was not sent again.</li>
+  </ol>
+  <p class="task" data-task="open-not-modified" data-match='{"lab": true, "dir": "in", "info": "304"}'
+     data-prompt="Click the row that says 304 Not Modified."
+     data-hint="its Details say HTTP/1.1 304 Not Modified">Open the response that has no body.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 2: real HTTP on your own computer</h3>
+  <p>This part is real. It starts a small web server that only this computer can reach, so you can send real requests and read them.</p>
+  <div data-tool="http-practice"></div>
+  <ol>
+    <li>Start the server. Run the first command in a terminal.</li>
+    <li>In the output, find the request line, the status line and the empty line between headers and body.</li>
+    <li>Run the redirect command. Find the <code>Location</code> header in the response.</li>
+    <li>To see the packets in this app: open <b>Interfaces</b>, switch on <b>Loopback</b>, run a command again, then press <b>Show these packets in Traffic</b>.</li>
+    <li>When you are done, switch Loopback off again. It is noisy.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>What are the three parts of a request's first line?</summary>
+  <p>The method, the path and the version. For example <code>GET /new HTTP/1.1</code>.</p></details>
+<details class="quiz"><summary>A response starts with <code>HTTP/1.1 503</code>. You have never seen 503. What can you tell?</summary>
+  <p>It starts with 5, so the server could not do it. The request itself was fine, and trying again later may work.</p></details>
+<details class="quiz"><summary>Two sites share one IP address. How does the server know which one a request is for?</summary>
+  <p>The <code>Host</code> header carries the name of the site.</p></details>
+<details class="quiz"><summary>HTTP forgets you after every response. So how do you stay logged in?</summary>
+  <p>The server sends <code>Set-Cookie</code> once. The program sends that value back in a <code>Cookie</code> header with every request, and the server recognises it.</p></details>
+<details class="quiz"><summary>Why does a <code>304</code> response save time?</summary>
+  <p>It has no body. The program already has the page, and the server only confirms that it has not changed.</p></details>
+<details class="quiz"><summary>Why should a <code>GET</code> never change anything on the server?</summary>
+  <p>Because programs repeat GETs freely: on a reload, after a lost connection, or to load a page ahead of time. If a GET deleted something, it could happen twice or by accident.</p></details>

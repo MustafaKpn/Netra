@@ -1,0 +1,146 @@
+<p class="lead">The other protocols your computer speaks all day are built from parts you already know: a port, a question and an answer, and either readable text or fixed fields of bytes.</p>
+<p class="builds"><b>Builds on:</b> lesson 6 (fixed fields of bytes), lessons 7 and 8 (the DNS message), lesson 9 (text with headers) and lesson 10 (ports, and the SSH greeting). New here: a method for reading a protocol you have never seen, tried on four of them.</p>
+
+<figure class="diagram">
+  <svg viewBox="0 0 720 300" role="img" aria-labelledby="dg-every-t dg-every-d">
+    <title id="dg-every-t">Four everyday protocols compared</title>
+    <desc id="dg-every-d">A table of four protocols. NTP sets the clock: UDP port 123, fixed fields of bytes, sent to one server. mDNS finds names nearby: UDP port 5353, the DNS message format, sent to everyone on the local network. SSDP finds devices nearby: UDP port 1900, text like HTTP, sent to everyone on the local network. SSH is a remote login: TCP port 22, one line of text and then encrypted, sent to one server.</desc>
+    <text class="dg-s" x="24" y="26">PROTOCOL</text><text class="dg-s" x="170" y="26">JOB</text>
+    <text class="dg-s" x="350" y="26">TRAVELS IN</text><text class="dg-s" x="470" y="26">WRITTEN AS</text>
+    <text class="dg-s" x="610" y="26">SENT TO</text>
+
+    <rect class="dg-box" x="14" y="38" width="692" height="56"/>
+    <text class="dg-t" x="24" y="71">NTP</text><text class="dg-s" x="170" y="71">set the clock</text>
+    <text class="dg-m" x="350" y="71">UDP 123</text><text class="dg-s" x="470" y="71">fixed fields</text>
+    <text class="dg-s" x="610" y="71">one server</text>
+
+    <rect class="dg-box" x="14" y="102" width="692" height="56"/>
+    <text class="dg-t" x="24" y="135">mDNS</text><text class="dg-s" x="170" y="135">find names nearby</text>
+    <text class="dg-m" x="350" y="135">UDP 5353</text><text class="dg-s" x="470" y="135">a DNS message</text>
+    <text class="dg-s" x="610" y="135">everyone nearby</text>
+
+    <rect class="dg-box" x="14" y="166" width="692" height="56"/>
+    <text class="dg-t" x="24" y="199">SSDP</text><text class="dg-s" x="170" y="199">find devices nearby</text>
+    <text class="dg-m" x="350" y="199">UDP 1900</text><text class="dg-s" x="470" y="199">text, like HTTP</text>
+    <text class="dg-s" x="610" y="199">everyone nearby</text>
+
+    <rect class="dg-box" x="14" y="230" width="692" height="56"/>
+    <text class="dg-t" x="24" y="263">SSH</text><text class="dg-s" x="170" y="263">log in to another computer</text>
+    <text class="dg-m" x="350" y="263">TCP 22</text><text class="dg-s" x="470" y="263">text, then encrypted</text>
+    <text class="dg-s" x="610" y="263">one server</text>
+  </svg>
+  <figcaption>Four protocols, four answers to the same questions. The questions are the method of this lesson.</figcaption>
+</figure>
+
+<h3>How it works: five questions for any protocol</h3>
+<ol class="steps">
+  <li><b>What does it travel in?</b> UDP or TCP, and which port (lesson 10).</li>
+  <li><b>Who is it sent to?</b> One server, or everyone nearby at once.</li>
+  <li><b>How is it written?</b> Readable text, like HTTP. Or fixed fields of bytes, like the IP header.</li>
+  <li><b>What is the question, and what is the answer?</b> Almost every protocol is one of each.</li>
+  <li><b>Can you read it?</b> Or is it encrypted after the first packets.</li>
+</ol>
+
+<h3>NTP: what time is it?</h3>
+<p><dfn>NTP</dfn> (Network Time Protocol) keeps your clock right. Encryption, logs and file dates all depend on it.</p>
+<ol class="steps">
+  <li><b>Your computer sends 48 bytes</b> to UDP port 123, with the time it left: <b>T1</b>.</li>
+  <li><b>The server notes when it arrived</b> (<b>T2</b>) and when its reply left (<b>T3</b>).</li>
+  <li><b>The reply carries all three.</b> Your computer notes when it arrived: <b>T4</b>.</li>
+  <li><b>The trip took time</b>, so the server's clock reading is already old when it arrives. The four times let your computer subtract the trip.</li>
+</ol>
+<ul>
+  <li><b>Time on the road</b> = (T4 − T1) − (T3 − T2). Total wait, minus the time the server spent thinking.</li>
+  <li><b>How wrong your clock is</b> = ((T2 − T1) + (T3 − T4)) ÷ 2.</li>
+  <li><b><dfn>Stratum</dfn></b> says how good the server's own time is. Stratum 1 has an atomic or GPS clock attached. Stratum 2 gets its time from a stratum 1, and so on.</li>
+</ul>
+
+<h3>mDNS: DNS without a server</h3>
+<ul>
+  <li><b>The same message as lesson 7</b>: header, flags, question, records. The app shows the same fields.</li>
+  <li><b>Sent to a group address</b>, <code>224.0.0.251</code>, on port 5353. Every device on the local network receives it. This is called <dfn>multicast</dfn>.</li>
+  <li><b>The device that owns the name answers for itself.</b> So the flag AA is yes: it is the source (lesson 8).</li>
+  <li><b>Names end in <code>.local</code>.</b> It is how your computer finds a printer or a TV with no setup.</li>
+  <li><b>It can also ask “who offers this service?”</b> The question <code>_ipp._tcp.local</code> means “which printers are here?”.</li>
+</ul>
+
+<h3>SSDP: HTTP shouted to the room</h3>
+<ul>
+  <li><b>The same text as lesson 9</b>: a first line, headers, an empty line. But inside UDP, with no connection.</li>
+  <li><b>The search goes to a group address</b>, <code>239.255.255.250</code>, port 1900. The method is <code>M-SEARCH</code>.</li>
+  <li><b>Each device answers directly</b> to the asker, with a <code>LOCATION</code> header: where to read more about it.</li>
+  <li><b>Used by</b> routers, TVs, game consoles and speakers. <dfn>SSDP</dfn> stands for Simple Service Discovery Protocol.</li>
+</ul>
+
+<h3>SSH: two readable lines, then nothing</h3>
+<ul>
+  <li><b><dfn>SSH</dfn></b> (Secure Shell) gives you a terminal on another computer. TCP port 22.</li>
+  <li><b>Each side first sends one line of text</b> with its version. You opened the server's line in lesson 10.</li>
+  <li><b>Then they agree on keys, and everything after is encrypted.</b></li>
+  <li><b>What still shows:</b> the two addresses, the ports, how many packets, how big, and when. Module 6 comes back to this.</li>
+</ul>
+
+<section class="practical">
+  <h3>Practical 1: four protocols in one run</h3>
+  <ol>
+    <li>Play the scenario.
+      <p><button type="button" class="btn primary" data-do="scenario:everyday">Play “everyday protocols” (20 packets)</button></p></li>
+    <li><b>NTP.</b> Click row 2, <code>NTP reply</code>. Open the <b>NTP</b> box and read the three times. Look only at the seconds: T1 is 20.000, T2 is 20.270, T3 is 20.271.</li>
+    <li>The reply arrived when your clock said 20.041. That is T4. Work it out:
+      <ul>
+        <li>On the road: (20.041 − 20.000) − (20.271 − 20.270) = 0.041 − 0.001 = <b>0.040 s</b>.</li>
+        <li>Clock error: ((20.270 − 20.000) + (20.271 − 20.041)) ÷ 2 = (0.270 + 0.230) ÷ 2 = <b>0.250 s</b>. Your clock is a quarter of a second slow.</li>
+      </ul></li>
+  </ol>
+  <p class="task" data-task="open-time" data-match='{"lab": true, "dir": "in", "info": "NTP reply"}'
+     data-prompt="Click row 2: NTP reply."
+     data-hint="it is the second row; its Details start with NTP reply">Open the time server's reply.</p>
+  <ol start="4">
+    <li><b>mDNS.</b> Look at the <b>To</b> column of rows 3 and 4. Both go to <code>224.0.0.251</code>, even the answer.</li>
+    <li>Click row 4. The box is called <b>mDNS</b>, but every field is one you know from lessons 7 and 8.</li>
+    <li>Read <b>From the source (AA)</b>: yes. Read the <b>Additional</b> field: the printer's address, so no second question is needed.</li>
+  </ol>
+  <p class="task" data-task="open-printer" data-match='{"lab": true, "dir": "in", "info": "Lab-Printer"}'
+     data-prompt="Click row 4: the answer that names Lab-Printer."
+     data-hint="its Protocol is mDNS and its Details mention Lab-Printer">Open the printer's answer.</p>
+  <ol start="7">
+    <li><b>SSDP.</b> Click row 6, <code>SSDP 200 OK</code>. The first line is a status line, exactly as in lesson 9.</li>
+    <li>Compare the <b>To</b> column of rows 5 and 6. The search went to the group. The answer came straight back to you.</li>
+  </ol>
+  <p class="task" data-task="open-found" data-match='{"lab": true, "dir": "in", "info": "SSDP 200"}'
+     data-prompt="Click row 6: SSDP 200 OK."
+     data-hint="its Protocol is SSDP and its Details say 200 OK">Open the router's answer to the search.</p>
+  <ol start="9">
+    <li><b>SSH.</b> Find the two rows that start with <code>SSH-2.0</code>. One from each side.</li>
+    <li>Click the row that says <code>96 bytes of data</code>. Press <b>Bytes</b> and look at the right-hand side. No words. This is what encrypted data looks like.</li>
+  </ol>
+  <p class="task" data-task="open-hidden" data-match='{"lab": true, "dir": "out", "info": "96 bytes"}'
+     data-prompt="Click the row that says 96 bytes of data."
+     data-hint="it was sent to port 22 and its Details say 96 bytes of data">Open a packet you cannot read.</p>
+</section>
+
+<section class="practical">
+  <h3>Practical 2: find them in your own traffic</h3>
+  <p>This part uses your real traffic. Some of these may not show up for a while: clocks are checked only every few minutes.</p>
+  <p class="tool-row">
+    <button type="button" class="btn" data-do="filter:proto:ntp -is:lab">Show NTP</button>
+    <button type="button" class="btn" data-do="filter:proto:mdns -is:lab">Show mDNS</button>
+    <button type="button" class="btn" data-do="filter:proto:ssdp -is:lab">Show SSDP</button>
+  </p>
+  <ol>
+    <li>For each one you find, answer the five questions from the top of this lesson.</li>
+    <li>For mDNS, read the names in the Details column. They are the devices and services around you.</li>
+  </ol>
+</section>
+
+<h3>Check yourself</h3>
+<details class="quiz"><summary>An NTP reply says the time is 12:00:00.000. Why can your computer not simply set its clock to that?</summary>
+  <p>The reply spent time on the road, so the reading is already old when it arrives. The four timestamps let the computer work out the trip time and correct for it.</p></details>
+<details class="quiz"><summary>T1 = 5.000, T2 = 5.110, T3 = 5.112, T4 = 5.022. How wrong is the clock?</summary>
+  <p>((5.110 − 5.000) + (5.112 − 5.022)) ÷ 2 = (0.110 + 0.090) ÷ 2 = <b>0.100 s</b>. The clock is a tenth of a second slow.</p></details>
+<details class="quiz"><summary>How is an mDNS question different from the DNS question of lesson 7?</summary>
+  <p>The message is the same. The address is different: it goes to the group <code>224.0.0.251</code> on port 5353, so every nearby device hears it, and the owner of the name answers for itself.</p></details>
+<details class="quiz"><summary>You see a new protocol on UDP port 3702, sent to a group address, and its data is readable text. What do you already know?</summary>
+  <p>No connection is set up (UDP). It is meant for every device nearby (group address), so it is probably looking for something. And you can read it. That is three of the five questions answered before you know its name.</p></details>
+<details class="quiz"><summary>After the first two lines, SSH is encrypted. Name three things someone watching the network can still see.</summary>
+  <p>Any three of: the two IP addresses, the port (22), the time, the number of packets, and their sizes.</p></details>
