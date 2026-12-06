@@ -106,28 +106,36 @@ colour, a font or a text size of its own.
 
 | Token | Job | Light | Dark |
 |---|---|---|---|
-| `--page` | behind everything | `#f3f5f8` | `#0a1930` |
-| `--surface` | panels | `#ffffff` | `#122642` |
-| `--surface-2` | raised or pressed | `#e9edf3` | `#1e3a5f` |
-| `--ink` | text | `#0a1930` | `#f3f5f8` |
-| `--ink-2` (`--ink-mid`) | secondary text | `#2a4a66` | `#d7e0ec` |
-| `--ink-3` | small labels | `#546987` | `#b9c6d8` |
-| `--line` | hairlines, panel outlines | `#e4e8ee` | `#24425f` |
-| `--edge` | outlines of controls | `#5c7391` | `#7e94ac` |
-| `--focus` | the keyboard ring | `#1e3a5f` | `#f5c66d` |
-| `--primary` | the main action | `#0a1930` | `#f3f5f8` |
-| `--accent` | selected, pressed, done | `#2b7768` | `#55b4a5` |
-| `--series-in` | received | `#2f6fa8` | `#85b0d3` |
-| `--series-out` | sent | `#8a5a0e` | `#f2a93b` |
-| `--good` | connected, recording | `#1f6e5f` | `#55b4a5` |
-| `--amber` | attention | `#b0730f` | `#f2a93b` |
-| `--danger` | a destructive button | `#9a2e23` | `#f2b6ae` |
+| `--page` | behind everything | `#f7f7f8` | `#0c0c0e` |
+| `--surface` | panels | `#ffffff` | `#151517` |
+| `--surface-2` | raised or pressed | `#eeeef0` | `#212125` |
+| `--ink` | text | `#111113` | `#f4f4f5` |
+| `--ink-2` (`--ink-mid`) | secondary text | `#3b3b42` | `#c9c9d1` |
+| `--ink-3` | small labels | `#5d5d68` | `#a0a0ac` |
+| `--line` | hairlines, panel outlines | `#e6e6ea` | `#26262b` |
+| `--edge` | outlines of controls | `#74747f` | `#7a7a86` |
+| `--primary` | the main action | `#111113` | `#f4f4f5` |
+| `--accent`, `--focus` | selected, pressed, the keyboard ring | `#2f5bea` | `#7c9dff`, `#8aa6ff` |
+| `--series-in` | received | `#2f5bea` | `#7c9dff` |
+| `--series-out`, `--olive` | sent | `#5c6b1c` | `#b3c45a` |
+| `--good` | connected, recording, done | `#5c6b1c` | `#b3c45a` |
+| `--hue-violet`, `-teal`, `-clay`, `-rose` | one colour per kind of number on Statistics | `#6d4bd8` `#0f7c84` `#b4532a` `#b8336a` | `#a996ff` `#4cc3cc` `#f09a6c` `#f08ab0` |
+| `--amber` | attention | `#a8690a` | `#e5a83b` |
+| `--danger` | a destructive button | `#b3261e` | `#ffb4ab` |
 
-- **Never pure black on pure white.** Navy ink on pale paper; in the dark
-  theme the same navy ramp turned over.
-- **The sidebar and the toast are always navy.** They set
-  `color-scheme: dark`, so every token inside resolves to its dark value.
-  There is no second set of colours to keep in step.
+- **Neutral greys, a blue accent and olive green.** The greys carry no hue.
+  Blue means selected, focused and received. Olive green means sent,
+  connected and done. Blue against yellow-green stays distinct for every
+  kind of colour vision.
+- **Statistics gets a colour per kind of number.** Each tile has a dot and a
+  faint wash in its own colour, and the card that breaks that number down
+  carries the same dot. It is decoration: the label always says it too.
+- **Attention is a tint, not an outline.** An amber notice has a soft amber
+  fill, a dot or icon, and words. No coloured border.
+- **Never pure black on pure white.** Near-black ink on a pale grey page; in
+  the dark theme near-black panels with off-white text.
+- **The toast is always dark.** It sets `color-scheme: dark`, so every token
+  inside resolves to its dark value. There is no second set of colours.
 - **Changing a token means measuring it again** against `--page`,
   `--surface` and `--surface-2`, in both themes.
 

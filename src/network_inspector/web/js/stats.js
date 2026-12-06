@@ -21,8 +21,8 @@ export function drawLive() {
   });
 }
 
-const tile = (label, value, note) =>
-  `<div class="tile"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="note">${esc(note)}</div></div>`;
+const tile = (label, value, note, hue) =>
+  `<div class="tile h-${hue}"><div class="label">${esc(label)}</div><div class="value">${esc(value)}</div><div class="note">${esc(note)}</div></div>`;
 
 function drawTiles(data) {
   const t = data.totals;
@@ -32,12 +32,12 @@ function drawTiles(data) {
   const size = (n) => (sized ? fmtBytes(n) : '–');
   const sizeNote = sized ? `total ${when}` : 'needs full capture';
   $('#s-tiles').innerHTML = [
-    tile('Received', size(t.bytes_in), sizeNote),
-    tile('Sent', size(t.bytes_out), sizeNote),
-    tile('Packets', fmtNum(t.pkts_in + t.pkts_out), `${fmtNum(t.pkts_in)} in · ${fmtNum(t.pkts_out)} out`),
-    tile('Addresses contacted', fmtNum(t.addresses), `${fmtNum(t.new_addresses)} never seen before`),
-    tile('Countries', fmtNum(t.countries), 'by where addresses are registered'),
-    tile('Calls', fmtNum(t.calls), 'separate connections'),
+    tile('Received', size(t.bytes_in), sizeNote, 'in'),
+    tile('Sent', size(t.bytes_out), sizeNote, 'out'),
+    tile('Packets', fmtNum(t.pkts_in + t.pkts_out), `${fmtNum(t.pkts_in)} in · ${fmtNum(t.pkts_out)} out`, 'violet'),
+    tile('Addresses contacted', fmtNum(t.addresses), `${fmtNum(t.new_addresses)} never seen before`, 'teal'),
+    tile('Countries', fmtNum(t.countries), 'by where addresses are registered', 'clay'),
+    tile('Calls', fmtNum(t.calls), 'separate connections', 'rose'),
   ].join('');
 }
 

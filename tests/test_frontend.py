@@ -43,7 +43,8 @@ class TokenTests(unittest.TestCase):
     def test_contrast_of_every_measured_pair(self):
         needs = {"ink": 7, "ink-mid": 7, "ink-3": 4.5, "accent-ink": 4.5, "good": 4.5,
                  "danger": 4.5, "edge": 3, "axis": 3, "focus": 3, "accent": 3,
-                 "series-in": 3, "series-out": 3, "amber": 3, "danger-line": 3}
+                 "series-in": 3, "series-out": 3, "olive": 3, "hue-violet": 3,
+                 "hue-teal": 3, "hue-clay": 3, "hue-rose": 3, "amber": 3, "danger-line": 3}
         backgrounds = [token(name) for name in ("page", "surface", "surface-2")]
         for name, need in needs.items():
             for theme in (0, 1):

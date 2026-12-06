@@ -3,6 +3,23 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.3
+
+### Changed
+
+- **Neutral colours with one blue accent** replace the navy palette. Light is
+  near-black text on a pale grey page with white panels; dark is near-black
+  with off-white text. Every pair is still measured (text 7:1, small labels
+  4.5:1, outlines and chart lines 3:1).
+- The gold keyboard ring and gold outlines are gone. The focus ring is the
+  blue accent, and amber notices are a soft tint with words, with no border.
+- The sidebar follows the theme instead of always being dark.
+- **Olive green joins the blue.** Sent traffic, "connected", finished lessons
+  and the lesson progress bar are olive; received stays blue.
+- **Statistics has a colour per kind of number.** Each tile has its own dot
+  and a faint wash (blue, olive, violet, teal, clay, rose), and each card
+  title carries a matching dot.
+
 ## 1.4.2
 
 ### Changed

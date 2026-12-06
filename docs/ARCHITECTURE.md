@@ -207,8 +207,8 @@ The full set, with the colour and type tokens, is in
 - **Colour is never the only signal.** The current section is filled and
   bold, pressed buttons bold and underlined, received/sent have a legend and
   arrows.
-- **The sidebar is always navy.** It sets `color-scheme: dark`, so the tokens
-  inside it resolve to their dark values; there is no second set of colours.
+- **Neutral greys and one accent.** Blue is the only colour that speaks;
+  attention is an amber tint with words, never a coloured outline.
 - **Only draw what is visible.** The packet list renders about forty rows no
   matter how many it holds.
 
