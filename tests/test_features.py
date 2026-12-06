@@ -209,8 +209,21 @@ class UpdaterTests(unittest.TestCase):
             with self.assertRaises(updater.UpdateError):
                 updater.download(dict(wheel, size=999), Path(tmp), fetch)
 
+    def test_capital_letters_in_the_repository_name_do_not_matter(self):
+        # GitHub writes the name as the owner typed it: "MustafaKpn/Netra"
+        url = "https://github.com/MustafaKpn/Netra/releases/download/v9.0.0/netra_9.0.0_all.deb"
+        asset = {"name": "netra_9.0.0_all.deb", "browser_download_url": url}
+        self.assertEqual(updater.pick_asset([asset], "deb"), asset)
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(updater.download(asset, Path(tmp), lambda u: b"deb").read_bytes(),
+                             b"deb")
+
     def test_refuses_files_from_anywhere_else(self):
         bad = [{"name": "x.deb", "browser_download_url": "https://evil.example/x.deb"},
+               {"name": "x.deb", "browser_download_url":
+                   "https://github.com/MustafaKpn/netra-evil/releases/download/v9/x.deb"},
+               {"name": "x.deb", "browser_download_url":
+                   "https://github.com.evil.example/MustafaKpn/netra/releases/download/v9/x.deb"},
                {"name": "../x.deb", "browser_download_url": self.PREFIX + "x.deb"}]
         with self.assertRaises(updater.UpdateError):
             updater.pick_asset(bad, "deb")

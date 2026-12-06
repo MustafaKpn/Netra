@@ -37,6 +37,16 @@ TIMEOUT = 20
 USER_AGENT = "netra-updater"
 
 
+def from_this_project(url: str) -> bool:
+    """Is this address one of this project's own release files?
+
+    GitHub ignores capital letters in the owner and repository name, and
+    writes them as the owner typed them ("MustafaKpn/Netra"), so the
+    comparison ignores them too.
+    """
+    return str(url).lower().startswith(DOWNLOAD_PREFIX.lower())
+
+
 class UpdateError(Exception):
     """A problem the user should read, in plain words."""
 
@@ -104,7 +114,7 @@ def pick_asset(assets: list[dict], kind: str) -> dict:
     ending = ".deb" if kind == "deb" else ".whl"
     for asset in assets:
         name, url = str(asset.get("name", "")), str(asset.get("browser_download_url", ""))
-        if name.endswith(ending) and "/" not in name and url.startswith(DOWNLOAD_PREFIX):
+        if name.endswith(ending) and "/" not in name and from_this_project(url):
             return asset
     raise UpdateError(f"The newest release has no {ending} file to install.\n"
                       f"See {RELEASES_PAGE}")
@@ -113,7 +123,7 @@ def pick_asset(assets: list[dict], kind: str) -> dict:
 def download(asset: dict, folder: Path, fetch=_get) -> Path:
     """Download one release file and verify its checksum. Returns its path."""
     url = asset["browser_download_url"]
-    if not url.startswith(DOWNLOAD_PREFIX):
+    if not from_this_project(url):
         raise UpdateError("Refusing to download from an unexpected address.")
     try:
         data = fetch(url)

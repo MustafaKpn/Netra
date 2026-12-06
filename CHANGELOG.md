@@ -3,6 +3,21 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 2.1.1
+
+### Fixed
+
+- **`netra --update` said "The newest release has no .deb file to install"**
+  although the file was there. The project's page is written
+  `MustafaKpn/Netra`, with a capital N, and the updater only accepted the
+  name in small letters. It now ignores capitals, as GitHub does.
+
+### Upgrading from 2.0.0 or 2.1.0
+
+Those versions carry the fault, so their own `--update` cannot fetch this
+one. Run `./install.sh` from a fresh copy of the project, or download the
+`.deb` from the releases page, once. After that, `netra --update` works.
+
 ## 2.1.0
 
 ### Added
