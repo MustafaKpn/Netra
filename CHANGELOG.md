@@ -3,6 +3,20 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.4
+
+### Changed
+
+- **Olive green is the accent; blue is gone.** The current section, selected
+  rows, pressed buttons, the keyboard ring, received traffic and "connected"
+  are olive green.
+- **Yellow is the highlight.** The main button, the "new" marker, the bytes
+  of a pressed packet field and selected text are a yellow fill with dark
+  text.
+- **Received is deep olive green, sent is yellow** in every chart, bar and
+  arrow. The two differ in lightness as well as colour, so they are easy to
+  tell apart.
+
 ## 1.4.3
 
 ### Changed

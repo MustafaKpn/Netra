@@ -207,7 +207,7 @@ The full set, with the colour and type tokens, is in
 - **Colour is never the only signal.** The current section is filled and
   bold, pressed buttons bold and underlined, received/sent have a legend and
   arrows.
-- **Neutral greys and one accent.** Blue is the only colour that speaks;
+- **Neutral greys, olive green and yellow.** Olive is the accent, yellow a fill;
   attention is an amber tint with words, never a coloured outline.
 - **Only draw what is visible.** The packet list renders about forty rows no
   matter how many it holds.

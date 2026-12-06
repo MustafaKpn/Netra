@@ -114,19 +114,22 @@ colour, a font or a text size of its own.
 | `--ink-3` | small labels | `#5d5d68` | `#a0a0ac` |
 | `--line` | hairlines, panel outlines | `#e6e6ea` | `#26262b` |
 | `--edge` | outlines of controls | `#74747f` | `#7a7a86` |
-| `--primary` | the main action | `#111113` | `#f4f4f5` |
-| `--accent`, `--focus` | selected, pressed, the keyboard ring | `#2f5bea` | `#7c9dff`, `#8aa6ff` |
-| `--series-in` | received | `#2f5bea` | `#7c9dff` |
-| `--series-out`, `--olive` | sent | `#5c6b1c` | `#b3c45a` |
-| `--good` | connected, recording, done | `#5c6b1c` | `#b3c45a` |
+| `--primary` | the main action: a yellow fill, dark text | `#f2d13d` | `#f2d13d` |
+| `--accent`, `--focus`, `--series-in`, `--olive` | selected, pressed, the keyboard ring, received | `#66761f` | `#b3c45a` |
+| `--series-in` | received: deep olive | `#4f6016` | `#6f8a26` |
+| `--series-out`, `--series-out-fill` | sent: yellow (gold line, yellow fill) | `#a88200`, `#f2d13d` | `#f2d13d` |
+| `--good` | connected, recording, done | `#56641a` | `#b3c45a` |
 | `--hue-violet`, `-teal`, `-clay`, `-rose` | one colour per kind of number on Statistics | `#6d4bd8` `#0f7c84` `#b4532a` `#b8336a` | `#a996ff` `#4cc3cc` `#f09a6c` `#f08ab0` |
 | `--amber` | attention | `#a8690a` | `#e5a83b` |
 | `--danger` | a destructive button | `#b3261e` | `#ffb4ab` |
 
-- **Neutral greys, a blue accent and olive green.** The greys carry no hue.
-  Blue means selected, focused and received. Olive green means sent,
-  connected and done. Blue against yellow-green stays distinct for every
-  kind of colour vision.
+- **Neutral greys, olive green and yellow.** The greys carry no hue. Olive
+  green is the accent: selected, focused, received, connected, done. Yellow
+  is a fill with dark text: the main button, a highlighted field, a "new"
+  marker. Yellow is never a thin line or text on white, where it would not
+  be readable. Received is a deep olive and sent is yellow: they differ in
+  lightness as well as hue, so the pair stays apart for every kind of
+  colour vision.
 - **Statistics gets a colour per kind of number.** Each tile has a dot and a
   faint wash in its own colour, and the card that breaks that number down
   carries the same dot. It is decoration: the label always says it too.

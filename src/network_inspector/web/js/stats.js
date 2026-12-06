@@ -33,7 +33,7 @@ function drawTiles(data) {
   const sizeNote = sized ? `total ${when}` : 'needs full capture';
   $('#s-tiles').innerHTML = [
     tile('Received', size(t.bytes_in), sizeNote, 'in'),
-    tile('Sent', size(t.bytes_out), sizeNote, 'out'),
+    tile('Sent', size(t.bytes_out), sizeNote, 'yellow'),
     tile('Packets', fmtNum(t.pkts_in + t.pkts_out), `${fmtNum(t.pkts_in)} in · ${fmtNum(t.pkts_out)} out`, 'violet'),
     tile('Addresses contacted', fmtNum(t.addresses), `${fmtNum(t.new_addresses)} never seen before`, 'teal'),
     tile('Countries', fmtNum(t.countries), 'by where addresses are registered', 'clay'),
