@@ -115,24 +115,23 @@ colour, a font or a text size of its own.
 | `--line` | hairlines, panel outlines | `#e6e6ea` | `#26262b` |
 | `--edge` | outlines of controls | `#74747f` | `#7a7a86` |
 | `--primary` | the main action: a yellow fill, dark text | `#f2d13d` | `#f2d13d` |
-| `--accent`, `--focus`, `--series-in`, `--olive` | selected, pressed, the keyboard ring, received | `#66761f` | `#b3c45a` |
-| `--series-in` | received: deep olive | `#4f6016` | `#6f8a26` |
-| `--series-out`, `--series-out-fill` | sent: yellow (gold line, yellow fill) | `#a88200`, `#f2d13d` | `#f2d13d` |
-| `--good` | connected, recording, done | `#56641a` | `#b3c45a` |
-| `--hue-violet`, `-teal`, `-clay`, `-rose` | one colour per kind of number on Statistics | `#6d4bd8` `#0f7c84` `#b4532a` `#b8336a` | `#a996ff` `#4cc3cc` `#f09a6c` `#f08ab0` |
+| `--accent`, `--focus` | selected, pressed, the keyboard ring | `#5f7a0a` | `#c3dc5c` |
+| `--series-in` | responses, received: orange | `#b85c00` | `#ff8f3f` |
+| `--series-out` | requests, sent: yellow-green | `#4f6a08` | `#d2ee66` |
+| `--good` | connected, recording, done | `#4f6a08` | `#c3dc5c` |
+| `--hue-sky`, `-violet`, `-teal`, `-rose`, `-yellow`, `-clay` | identity colours: a protocol, a section icon, a Statistics tile | `#1d6fb8` `#6d4bd8` `#0f7c84` `#b8336a` `#8f7500` `#b4532a` | `#8cc8ff` `#b7a6ff` `#5fd4dc` `#ff9ac1` `#f2d13d` `#ff9d8a` |
 | `--amber` | attention | `#a8690a` | `#e5a83b` |
 | `--danger` | a destructive button | `#b3261e` | `#ffb4ab` |
 
-- **Neutral greys, olive green and yellow.** The greys carry no hue. Olive
-  green is the accent: selected, focused, received, connected, done. Yellow
-  is a fill with dark text: the main button, a highlighted field, a "new"
-  marker. Yellow is never a thin line or text on white, where it would not
-  be readable. Received is a deep olive and sent is yellow: they differ in
-  lightness as well as hue, so the pair stays apart for every kind of
-  colour vision.
-- **Statistics gets a colour per kind of number.** Each tile has a dot and a
-  faint wash in its own colour, and the card that breaks that number down
-  carries the same dot. It is decoration: the label always says it too.
+- **Neutral greys carry the page; colour carries meaning.** Yellow-green is
+  the accent (selected, focused, sent, done) and orange is received. Yellow
+  is a fill with dark text: the main button, a highlighted field.
+- **Light tints on dark, deep tones on light.** Every colour has two values,
+  so it is bright on the dark theme and still readable on white.
+- **Identity colours.** Six hues mark what a thing is, never whether it is
+  good or bad: a protocol keeps one colour everywhere, each section icon has
+  one, each Statistics tile and its card share one. The name is always
+  written as well, so nothing depends on the colour.
 - **Attention is a tint, not an outline.** An amber notice has a soft amber
   fill, a dot or icon, and words. No coloured border.
 - **Never pure black on pure white.** Near-black ink on a pale grey page; in

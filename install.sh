@@ -34,7 +34,9 @@ install_deb() {
     say "Building the package"
     DEB=$(./packaging/build-deb.sh)
     say "Installing $DEB (you may be asked for your password)"
-    sudo apt-get install -y "./$DEB"
+    # --reinstall: without it apt skips a package whose version number is
+    # already installed, even when the files inside it are newer.
+    sudo apt-get install -y --reinstall "./$DEB"
     APP=/usr/bin/network-inspector
 }
 

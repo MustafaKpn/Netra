@@ -1,7 +1,7 @@
 // The Connections view on the Traffic screen: one row per connection instead
 // of one row per packet. Refreshes once a second while it is showing.
 
-import { $, esc, icon, flag, syncRows, sortableHeaders } from './dom.js';
+import { $, esc, icon, flag, syncRows, sortableHeaders, svcChip } from './dom.js';
 import { fmtBytes, fmtRate, fmtClock, fmtAgo, fmtNum } from './format.js';
 import { app, emit, countryName } from './state.js';
 import { api } from './api.js';
@@ -49,7 +49,7 @@ function rowHtml(flow) {
   const dash = '<span class="dim">–</span>';
   return `<td><span class="state${flow.active ? ' active' : ''}"><i></i>${flow.active ? 'Active' : 'Idle'}</span></td>
     <td><div class="cc">${flag(flow.cc, flow.ip)}<span>${esc(flow.name)}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${marks}</div></td>
-    <td><span class="chip">${esc(flow.svc)}</span>${flow.rport ? ` <span class="dim">:${flow.rport}</span>` : ''}</td>
+    <td>${svcChip(flow.svc)}${flow.rport ? ` <span class="dim">:${flow.rport}</span>` : ''}</td>
     <td>${esc(flow.proc) || dash}</td>
     <td class="dim">${esc(flow.if)}</td>
     <td class="num">${flow.bytes_in ? fmtBytes(flow.bytes_in) : dash}</td>

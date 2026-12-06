@@ -3,6 +3,24 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.5
+
+### Changed
+
+- **Responses (received) are orange, requests (sent) are yellow-green,** in
+  the packet list, the sidebar, every chart and every lesson diagram.
+- **More colour, in light tints on the dark theme.** Each protocol has its own
+  colour wherever it appears, each section icon in the sidebar has one, and
+  the numbers on the Statistics tiles are drawn in their tile's colour.
+
+- The app icon uses the new colours: a yellow-green magnifier with an orange
+  pulse on a dark tile.
+
+### Fixed
+
+- `./install.sh` now replaces an installed copy that has the same version
+  number. Before, a rebuilt package was silently skipped.
+
 ## 1.4.4
 
 ### Changed

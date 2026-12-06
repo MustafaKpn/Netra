@@ -1,7 +1,7 @@
 // The Addresses screen: every unique address ever seen, searchable and
 // sortable. Sorting and searching happen on the server (the list can be long).
 
-import { $, $$, esc, icon, flag, flagCode, toast, debounce, addOption, syncRows, sortableHeaders } from './dom.js';
+import { $, $$, esc, icon, flag, flagCode, toast, debounce, addOption, syncRows, sortableHeaders, svcChip } from './dom.js';
 import { fmtBytes, fmtDate, fmtAgo, fmtNum } from './format.js';
 import { app, on, emit, countryName, SCOPES } from './state.js';
 import { api } from './api.js';
@@ -20,7 +20,7 @@ function rowHtml(a) {
     <td class="mono">${esc(a.ip)}</td>
     <td title="${esc(names.join(', '))}"><div class="cc"><span>${esc(name)}${extra ? ` <span class="dim">${esc(extra)}</span>` : ''}</span>${marks}</div></td>
     <td title="${esc(a.org)}">${esc(a.org)}</td>
-    <td>${a.services.slice(-3).map((s) => `<span class="chip">${esc(s)}</span>`).join(' ')}</td>
+    <td>${a.services.slice(-3).map(svcChip).join(' ')}</td>
     <td title="${esc(a.procs.join(', '))}">${esc(a.procs.slice(-2).join(', '))}</td>
     <td class="num">${fmtNum(a.calls)}</td>
     <td class="num">${a.bytes_in + a.bytes_out ? fmtBytes(a.bytes_in + a.bytes_out) : dash}</td>

@@ -57,6 +57,13 @@ export const kv = (pairs) => `<dl class="kv">${pairs
   .filter((pair) => pair && pair[1] !== '' && pair[1] != null)
   .map(([label, html]) => `<dt>${esc(label)}</dt><dd>${html}</dd>`).join('')}</dl>`;
 
+/** A protocol name as a chip. The same name always gets the same colour. */
+export function svcChip(name) {
+  let sum = 0;
+  for (const ch of String(name)) sum = (sum * 31 + ch.codePointAt(0)) % 9973;
+  return `<span class="chip" data-k="${sum % 6}">${esc(name)}</span>`;
+}
+
 export const chips = (list) => (list && list.length
   ? `<div class="chips">${list.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>`
   : '');

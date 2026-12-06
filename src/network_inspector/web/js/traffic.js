@@ -5,7 +5,7 @@
 // ten thousand rows stay smooth. Rows are appended at the bottom and the list
 // follows the newest row until the user scrolls up.
 
-import { $, $$, esc, icon, flag, deviceIcon, debounce, addOption } from './dom.js';
+import { $, $$, esc, icon, flag, deviceIcon, debounce, addOption, svcChip } from './dom.js';
 import { fmtBytes, fmtClock, fmtNum } from './format.js';
 import { buildMatcher } from './filter.js';
 import { app, on, emit, countryName } from './state.js';
@@ -129,7 +129,7 @@ function rowHtml(row) {
   return `<div role="row" class="trow${row.id === state.selected ? ' sel' : ''}" data-id="${row.id}">
 <div role="cell" class="time">${fmtClock(row.ts)}</div><div role="cell">${DIRECTION_HTML[row.dir] || ''}</div>
 ${endpoint(row, 'src')}${endpoint(row, 'dst')}
-<div role="cell"><span class="chip">${esc(row.svc)}</span></div><div role="cell" class="num">${row.len ? fmtBytes(row.len) : dash}</div>
+<div role="cell">${svcChip(row.svc)}</div><div role="cell" class="num">${row.len ? fmtBytes(row.len) : dash}</div>
 <div role="cell" title="${esc(row.proc)}">${esc(row.proc) || dash}</div><div role="cell" class="dim">${esc(row.if)}</div>
 <div role="cell" class="dim" title="${esc(row.info)}">${esc(row.info)}</div></div>`;
 }

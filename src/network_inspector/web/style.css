@@ -115,7 +115,7 @@
   --axis: light-dark(#74747f, #7a7a86);          /* chart axes, diagram lines, scrollbars */
   --hover: light-dark(rgb(17 17 19 / 0.05), rgb(244 244 245 / 0.07));
   --select: light-dark(#eef1d2, rgb(179 196 90 / 0.18));
-  --focus: light-dark(#66761f, #b3c45a);         /* the one keyboard ring: the accent */
+  --focus: light-dark(#5f7a0a, #c3dc5c);         /* the one keyboard ring: the accent */
 
   /* the main action on a screen: a yellow fill with dark text, in both themes */
   --primary-line: light-dark(#8f7500, #f2d13d);  /* its outline, so the shape is clear on white */
@@ -123,31 +123,32 @@
   --primary-hover: light-dark(#e3bf1f, #ffe066);
   --on-primary: light-dark(#111113, #111113);
 
-  /* the accent: olive green. Selected, pressed, focused, received, done. */
-  --accent: light-dark(#66761f, #b3c45a);
-  --accent-ink: light-dark(#56641a, #c5d47a);    /* accent used as text, and as a fill behind --on-accent */
+  /* the accent: yellow-green. Selected, pressed, focused, sent, done. */
+  --accent: light-dark(#5f7a0a, #c3dc5c);
+  --accent-ink: light-dark(#4f6a08, #d2ee66);    /* accent used as text, and as a fill behind --on-accent */
   --on-accent: light-dark(#ffffff, #0c0c0e);
 
-  /* chart series: received is a deep olive green, sent is yellow. They differ
-     in lightness as well as hue (about 2:1), so they stay apart for every
-     kind of colour vision, and arrows and a legend say it again. On white a
-     pure yellow line would vanish, so lines and outlines use a darker gold
-     (--series-out) and filled shapes use the bright yellow inside it. */
-  --series-out-fill: light-dark(#f2d13d, #f2d13d);
-  --series-in: light-dark(#4f6016, #6f8a26);
-  --series-out: light-dark(#a88200, #f2d13d);
+  /* chart series: responses (received) are orange, requests (sent) are
+     yellow-green. Arrows and a legend say it again, because the two can look
+     alike to some colour-blind readers. Light tints in the dark theme, deeper
+     ones in the light theme, so both read on their background. */
+  --series-out-fill: light-dark(#4f6a08, #d2ee66);
+  --series-in: light-dark(#b85c00, #ff8f3f);
+  --series-out: light-dark(#4f6a08, #d2ee66);
 
   /* Statistics: one colour per kind of number, so the eye can find "the
      packets tile" again. Decoration only: every tile also has its label. */
-  --olive: light-dark(#66761f, #b3c45a);
-  --hue-violet: light-dark(#6d4bd8, #a996ff);
-  --hue-teal: light-dark(#0f7c84, #4cc3cc);
-  --hue-clay: light-dark(#b4532a, #f09a6c);
-  --hue-rose: light-dark(#b8336a, #f08ab0);
+  --olive: light-dark(#5f7a0a, #c3dc5c);
+  --hue-violet: light-dark(#6d4bd8, #b7a6ff);
+  --hue-teal: light-dark(#0f7c84, #5fd4dc);
+  --hue-clay: light-dark(#b4532a, #ff9d8a);
+  --hue-rose: light-dark(#b8336a, #ff9ac1);
+  --hue-sky: light-dark(#1d6fb8, #8cc8ff);
+  --hue-yellow: light-dark(#8f7500, #f2d13d);
 
   /* Status. Attention stops at amber: nothing about your traffic is ever
      shown in red. Red is only for a button that destroys something. */
-  --good: light-dark(#56641a, #b3c45a);
+  --good: light-dark(#4f6a08, #c3dc5c);
   --amber: light-dark(#a8690a, #e5a83b);         /* marks and dots */
   --amber-bg: light-dark(#fbf3e2, #2a2212);
   --amber-line: light-dark(#fbf3e2, #2a2212);    /* same as the fill: attention is a tint, not an outline */
@@ -350,12 +351,25 @@ select { max-width: calc(142 * var(--u)); cursor: pointer; }
 }
 .sw { width: calc(10 * var(--u)); height: calc(10 * var(--u)); border-radius: 3px; display: inline-block; }
 .sw.in { background: var(--series-in); }
-.sw.out { background: var(--series-out-fill); box-shadow: inset 0 0 0 1px var(--series-out); }
+.sw.out { background: var(--series-out); }
 .chip {
   display: inline-block; padding: 0 calc(8 * var(--u)); border-radius: var(--pill);
   font: var(--t-caption)/calc(20 * var(--u)) var(--mono); background: var(--surface-2); color: var(--ink);
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
 }
+/* A protocol keeps one colour everywhere (js/dom.js picks it from the name),
+   so HTTPS, DNS and QUIC can be told apart at a glance down a long list. The
+   name is always written too. */
+.chip[data-k] {
+  background: color-mix(in srgb, var(--hue) 20%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 45%, transparent);
+}
+.chip[data-k="0"] { --hue: var(--hue-sky); }
+.chip[data-k="1"] { --hue: var(--hue-violet); }
+.chip[data-k="2"] { --hue: var(--hue-teal); }
+.chip[data-k="3"] { --hue: var(--hue-rose); }
+.chip[data-k="4"] { --hue: var(--hue-yellow); }
+.chip[data-k="5"] { --hue: var(--hue-clay); }
 .chips { display: flex; flex-wrap: wrap; gap: calc(5 * var(--u)); }
 .badge {
   padding: 0 calc(7 * var(--u)); line-height: calc(18 * var(--u)); flex: none;
@@ -403,8 +417,14 @@ main:focus { outline: none; }
   &:active { background: var(--surface-2); }
   & .count { margin-left: auto; font: 500 var(--t-caption) var(--mono); color: var(--ink-3); }
 }
+/* each section's icon has its own colour */
+.nav[href="#traffic"] svg { color: var(--hue-sky); }
+.nav[href="#addresses"] svg { color: var(--hue-teal); }
+.nav[href="#stats"] svg { color: var(--hue-violet); }
+.nav[href="#ifaces"] svg { color: var(--hue-rose); }
+.nav[href="#learn"] svg { color: var(--hue-yellow); }
 /* the current section: a filled row and bolder text, so it is clear without colour */
-.nav[aria-current="page"] { background: var(--select); color: var(--ink); font-weight: 600; & svg { color: var(--accent); } }
+.nav[aria-current="page"] { background: var(--select); color: var(--ink); font-weight: 600; }
 .side-live {
   margin: 0 calc(6 * var(--u)) calc(8 * var(--u)); padding: calc(10 * var(--u)) 0; display: grid; gap: calc(4 * var(--u)); color: var(--ink-2);
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -582,8 +602,8 @@ main:focus { outline: none; }
   padding: calc(12 * var(--u)) calc(14 * var(--u));
   /* a dot in the tile's own colour, and a faint wash of it behind the number */
   --hue: var(--ink-3);
-  background: color-mix(in srgb, var(--hue) 7%, var(--surface));
-  border-color: color-mix(in srgb, var(--hue) 22%, var(--line));
+  background: color-mix(in srgb, var(--hue) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--hue) 35%, var(--line));
   & .label { color: var(--ink-3); display: flex; align-items: center; gap: calc(7 * var(--u)); }
   & .label::before { content: ""; flex: none; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: var(--hue); }
   &.h-in { --hue: var(--series-in); }
@@ -592,7 +612,8 @@ main:focus { outline: none; }
   &.h-teal { --hue: var(--hue-teal); }
   &.h-clay { --hue: var(--hue-clay); }
   &.h-rose { --hue: var(--hue-rose); }
-  &.h-yellow { --hue: var(--primary-line); }
+  &.h-yellow { --hue: var(--hue-yellow); }
+  &[class*="h-"] .value { color: var(--hue); }
   & .value { font: 600 var(--t-title)/1.25 var(--mono); font-variant-numeric: tabular-nums; margin-top: calc(6 * var(--u)); letter-spacing: -0.015em; }
   & .note { color: var(--ink-3); font-size: var(--t-caption); margin-top: 2px; }
 }
@@ -609,7 +630,8 @@ main:focus { outline: none; }
   & h2[data-hue="violet"] { --hue: var(--hue-violet); }
   & h2[data-hue="rose"] { --hue: var(--hue-rose); }
   & h2[data-hue="olive"] { --hue: var(--olive); }
-  & h2[data-hue="yellow"] { --hue: var(--primary-line); }
+  & h2[data-hue="yellow"] { --hue: var(--hue-yellow); }
+  & h2[data-hue="sky"] { --hue: var(--hue-sky); }
   & .sub { color: var(--ink-3); font-size: var(--t-caption); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .chart {
@@ -621,9 +643,9 @@ main:focus { outline: none; }
   & .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   & .l-in { stroke: var(--series-in); }
   & .l-out { stroke: var(--series-out); }
-  & .area { opacity: 0.14; }
+  & .area { opacity: 0.18; }
   & .a-in { fill: var(--series-in); }
-  & .a-out { fill: var(--series-out-fill); opacity: 0.30; }
+  & .a-out { fill: var(--series-out); }
   & .cross { stroke: var(--axis); stroke-width: 1; }
   & .dot { stroke: var(--surface); stroke-width: 2; }
   & .d-in { fill: var(--series-in); }
@@ -645,7 +667,7 @@ main:focus { outline: none; }
   & .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .track { display: flex; gap: 2px; height: calc(10 * var(--u)); }
   & .seg-in { background: var(--series-in); height: 100%; min-width: 2px; }
-  & .seg-out { background: var(--series-out-fill); box-shadow: inset 0 0 0 1px var(--series-out); height: 100%; min-width: 2px; }
+  & .seg-out { background: var(--series-out); height: 100%; min-width: 2px; }
   & .track > :last-child { border-radius: 0 3px 3px 0; }
   & .val { text-align: right; font: var(--t-caption) var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
 }
@@ -1019,6 +1041,7 @@ button.field[aria-pressed="true"] { background: var(--select); border-left: 3px 
     --focus: Highlight; --primary: ButtonText; --primary-hover: ButtonText; --on-primary: ButtonFace; --primary-line: ButtonText;
     --series-in: Highlight; --series-out: CanvasText; --series-out-fill: Canvas; --olive: CanvasText;
     --hue-violet: CanvasText; --hue-teal: CanvasText; --hue-clay: CanvasText; --hue-rose: CanvasText;
+    --hue-sky: CanvasText; --hue-yellow: CanvasText;
     --good: CanvasText; --amber: CanvasText; --amber-bg: Canvas; --amber-line: CanvasText; --amber-ink: CanvasText;
     --danger: CanvasText; --danger-line: CanvasText; --danger-bg: Canvas;
     --hover: transparent; --select: transparent;
