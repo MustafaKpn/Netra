@@ -3,6 +3,41 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.4.2
+
+### Changed
+
+- **A new look: navy ink on pale paper.** White panels with soft corners, a
+  navy sidebar in both themes, one green accent for "selected" and "done",
+  and amber for anything that asks for attention. The dark theme is the same
+  navy turned over. The layout is unchanged.
+- **Three typefaces, shipped with the app:** IBM Plex Sans for the interface,
+  IBM Plex Mono for addresses and numbers, Space Grotesk for titles. Nothing
+  is loaded from the internet.
+- **Text sizes follow one scale of six steps.** The smallest text is now 12
+  units instead of 9.5, so small labels are easier to read.
+- **Attention stops at amber.** Paused, limited and demo states are amber
+  with words. Red is used once, on "Delete all saved data".
+- Received is blue and sent is amber in every chart, list and diagram.
+- Nothing animates on a loop any more; the recording dot is steady.
+- Buttons are in sentence case and show hover, pressed, focus and disabled
+  states. Controls grow to 44 units on touch screens.
+
+### Added
+
+- A "Skip to the content" link as the first Tab stop, and moving to another
+  screen puts keyboard focus at the start of that screen.
+- `docs/FRONTEND.md`: the frontend standards this interface follows, with the
+  colour and type tokens.
+- `tests/test_frontend.py` checks them: contrast of every colour pair in both
+  themes, no colour or text size outside the tokens, fonts bundled with their
+  licences, nothing loaded from the internet, named controls.
+
+### Fixed
+
+- In a narrow window the Size column of the packet list was cut off.
+- At large text sizes the Pause button could be pushed out of the top bar.
+
 ## 1.4.1
 
 ### Changed

@@ -28,6 +28,7 @@ const VIEWS = {
 function showView(target) {
   let [name, arg = ''] = String(target).split('/');
   if (!VIEWS[name]) { name = 'traffic'; arg = ''; }
+  const moved = app.view && app.view !== name;
   app.view = name;
   app.viewArg = decodeURIComponent(arg);
   for (const link of $$('a.nav')) {
@@ -38,6 +39,8 @@ function showView(target) {
   $('#title').textContent = VIEWS[name];
   document.title = `${VIEWS[name]} · Network Inspector`;
   emit('view-shown', name);
+  // A new screen: put the keyboard and the screen reader at its start.
+  if (moved) $('#main').focus({ preventScroll: true });
 }
 const viewFromHash = () => showView(location.hash.slice(1));
 
@@ -152,6 +155,8 @@ async function start() {
   on('show-view', (name) => { if (location.hash === `#${name}`) showView(name); else location.hash = name; });
   initLearn(info);
   addEventListener('hashchange', viewFromHash);
+  // The skip link must not change the address: the address names the screen.
+  $('#skip').addEventListener('click', (event) => { event.preventDefault(); $('#main').focus(); });
   $('#btn-pause').addEventListener('click', togglePause);
   $('#btn-elevate').addEventListener('click', (event) => askForFullCapture(event.target));
   document.addEventListener('keydown', onShortcut);

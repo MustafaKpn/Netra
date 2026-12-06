@@ -39,6 +39,7 @@
   </defs>
 </svg>
 
+<a class="skip" href="#main" id="skip">Skip to the content</a>
 <div class="app">
   <!-- These are page sections, so they are real links, not ARIA tabs. -->
   <nav class="side" aria-label="Sections">
@@ -56,7 +57,7 @@
     <button type="button" class="nav" id="open-settings"><svg aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
   </nav>
 
-  <main>
+  <main id="main" tabindex="-1">
     <header class="top">
       <h1 id="title">Traffic</h1>
       <span class="pill" id="cap-pill" role="status"><i></i><span>Starting…</span></span>
@@ -279,7 +280,7 @@
           <option value="0">forever</option>
         </select>
       </label>
-      <div class="row"><button type="button" class="btn amber-btn" id="set-clear">Delete all saved data…</button></div>
+      <div class="row"><button type="button" class="btn danger" id="set-clear">Delete all saved data…</button></div>
 
       <h2>Keyboard shortcuts</h2>
       <dl class="keys">
@@ -294,7 +295,7 @@
 
       <h2>About</h2>
       <p class="muted">Network Inspector <span id="set-version"></span>. Country flags show where an address is <b>registered</b>, which is not always where the server physically is. Lookups happen offline; nothing is sent anywhere.</p>
-      <p class="muted">Country data: ip-location-db (CC0). Network owner data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> and RouteViews (CC BY 4.0). Flags: flag-icons (MIT).</p>
+      <p class="muted">Country data: ip-location-db (CC0). Network owner data: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> and RouteViews (CC BY 4.0). Flags: flag-icons (MIT). Typefaces: IBM Plex and Space Grotesk (SIL Open Font License 1.1).</p>
       <div class="row" id="set-quit-row" hidden><button type="button" class="btn" id="set-quit">Quit Network Inspector</button></div>
     </div>
   </form>

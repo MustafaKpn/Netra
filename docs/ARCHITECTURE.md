@@ -146,7 +146,8 @@ dependencies: edit a file and reload.
 | File | Job |
 |---|---|
 | `index.html` | All markup: four screens, the details panel, the settings dialog. |
-| `style.css` | All styles. Section 1 holds every colour as a `light-dark()` token, and `--u`, the unit every size is written in. |
+| `style.css` | All styles. Section 1 holds every colour as a `light-dark()` token, the type scale, and `--u`, the unit every size is written in. |
+| `fonts/` | The three typefaces, served by the app itself, with their licences. |
 | `theme-init.js` | Applies the saved theme and text size before first paint. |
 | `js/main.js` | Start-up, navigation, live stream, keyboard shortcuts. |
 | `js/state.js` | Shared values and the message bus. |
@@ -181,6 +182,9 @@ The message names are listed at the top of `js/state.js`.
 
 ### Rules the interface follows
 
+The full set, with the colour and type tokens, is in
+[FRONTEND.md](FRONTEND.md). The ones that shape the code:
+
 - **Escape everything.** Host names, URL paths, program names and labels come
   from the network or the user. They go through `esc()` before entering HTML.
   The page also forbids inline scripts through its Content-Security-Policy.
@@ -193,12 +197,18 @@ The message names are listed at the top of `js/state.js`.
   browser's font size) scales the whole interface. Scripts that measure
   things use `app.unit` for the same factor.
 - **Colours are measured.** Every colour is a token in section 1 of
-  `style.css`. Text is at least 7:1 against its background, small labels and
-  links 4.5:1, and control outlines, chart lines and icons 3:1. Check the
-  ratio before changing a token; `--line` and `--border` are the only quiet
-  ones, because they separate things that space already separates.
-- **Colour is never the only signal.** The current section has a bar, pressed
-  buttons an underline, received/sent a legend and arrows.
+  `style.css`. Text is at least 7:1 against its background, small labels
+  4.5:1, and control outlines, chart lines and icons 3:1. Check the
+  ratio before changing a token (`tests/test_frontend.py` does); `--line` and
+  `--border` are the only quiet ones, because they separate things that space
+  already separates.
+- **Attention stops at amber.** Nothing about traffic is shown in red. Red is
+  only for a button that destroys data.
+- **Colour is never the only signal.** The current section is filled and
+  bold, pressed buttons bold and underlined, received/sent have a legend and
+  arrows.
+- **The sidebar is always navy.** It sets `color-scheme: dark`, so the tokens
+  inside it resolve to their dark values; there is no second set of colours.
 - **Only draw what is visible.** The packet list renders about forty rows no
   matter how many it holds.
 
