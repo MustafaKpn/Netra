@@ -390,6 +390,8 @@ select { max-width: calc(142 * var(--u)); cursor: pointer; }
   box-shadow: 0 0 0 1px var(--border); background: var(--surface-2);
 }
 .flag-ic { width: calc(22 * var(--u)); height: calc(16 * var(--u)); flex: none; display: inline-flex; justify-content: center; color: var(--ink-3); }
+/* A network owner's logo: one colour, drawn in the text colour of its row. */
+.logo { width: calc(16 * var(--u)); height: calc(16 * var(--u)); flex: none; fill: currentColor; color: var(--ink-2); }
 
 /* ------------------------------------------------------------ 5. shell */
 .app { display: flex; height: 100vh; }

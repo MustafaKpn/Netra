@@ -3,7 +3,7 @@
 // SAFETY: host names, paths, program names and labels come from the network
 // or from the user. They must pass through esc() before being placed in HTML.
 
-import { countryName } from './state.js';
+import { app, countryName } from './state.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -43,6 +43,17 @@ export function flag(cc, ip = '') {
   if (cc === 'ZZ') return `<span class="flag-ic" title="Internet address, country unknown">${icon('globe')}</span>`;
   if (isMulticast(ip)) return `<span class="flag-ic" title="Broadcast to a group of devices">${icon('cast')}</span>`;
   return `<span class="flag-ic" title="Local network">${icon('lan')}</span>`;
+}
+
+/**
+ * The logo of the company that owns a network, or an empty box of the same
+ * size so the names beside it stay in line. Decoration only: the owner's name
+ * is always written next to it. `asn` is the network's number.
+ */
+export function logo(asn) {
+  const slug = app.logos[asn];
+  if (!/^[a-z0-9-]+$/.test(slug || '')) return '<span class="logo"></span>';
+  return `<svg class="logo" aria-hidden="true"><use href="logos.svg#lg-${slug}"/></svg>`;
 }
 
 export const deviceIcon = `<span class="flag-ic" title="This computer">${icon('device')}</span>`;

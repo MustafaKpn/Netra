@@ -146,7 +146,8 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or ctype.endswith(("javascript", "json")):
             ctype += "; charset=utf-8"
-        extra = {"Cache-Control": "max-age=86400" if "/flags/" in path else "no-cache"}
+        extra = {"Cache-Control": "max-age=86400" if "/flags/" in path or rel == "logos.svg"
+                 else "no-cache"}
         if rel == "index.html":
             extra["Content-Security-Policy"] = (
                 "default-src 'self'; img-src 'self' data:; style-src 'self'"

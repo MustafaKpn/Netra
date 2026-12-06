@@ -94,7 +94,7 @@ Each screen says what it is doing in words.
 - The page is plain HTML and CSS first. Scripts add behaviour.
 - When a browser feature is missing there is a fallback, not a dead end (the
   hex view falls back to `<mark>` when highlights are unsupported).
-- Nothing is loaded from the internet. Fonts, flags and data ship with the
+- Nothing is loaded from the internet. Fonts, flags, company logos and data ship with the
   app.
 
 ## 4. Design tokens

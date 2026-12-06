@@ -3,6 +3,22 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 2.2.0
+
+### Added
+
+- **Company logos in the Addresses list.** The "Network owner" column now
+  shows the owner's logo beside its name when Netra has one: 316 logos
+  covering 1,010 of the 91,062 networks in the bundled owner list, among them
+  Google, Cloudflare, Apple, Meta, Akamai, GitHub, Netflix, Verizon and
+  Vodafone. The name is always still written, so nothing depends on the
+  picture.
+- The logos ship inside the app (`web/logos.svg`), like the flags. Nothing is
+  fetched from the internet to show them.
+- `tools/build_logos.py` rebuilds them from theSVG, a collection that gathers
+  Simple Icons and others. See `THIRD_PARTY_NOTICES.md` for licences and the
+  trademark note.
+
 ## 2.1.1
 
 ### Fixed

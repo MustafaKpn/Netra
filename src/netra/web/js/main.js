@@ -136,12 +136,27 @@ function onShortcut(event) {
 }
 
 // ---------------------------------------------------------------- start
+/**
+ * Read which network owners have a bundled logo. The screens work without
+ * it, so start-up does not wait: the Addresses list is redrawn once it is in.
+ */
+async function loadLogos() {
+  try {
+    const response = await fetch('logos.json');
+    if (!response.ok) return;
+    app.logos = (await response.json()).asn || {};
+    emit('logos-ready');
+  } catch { /* no logos: owner names are still shown */ }
+}
+
 async function start() {
   const info = await api('/api/state');
   Object.assign(app, {
     countries: info.countries, settings: info.settings, rates: info.live.rates,
     started: info.live.started, demo: info.demo,
   });
+
+  loadLogos();
 
   initTraffic();
   initConnections();

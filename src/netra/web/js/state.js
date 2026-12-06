@@ -18,6 +18,7 @@ export const app = {
   view: 'traffic',     // which screen is showing
   viewArg: '',         // what follows the screen name in the address, e.g. a lesson id
   countries: {},       // "US" -> "United States of America"
+  logos: {},           // network number -> logo name in logos.svg, e.g. 15169 -> "google"
   capture: {},         // capture mode as reported by the server
   settings: {},
   paused: false,

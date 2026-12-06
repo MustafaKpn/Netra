@@ -1,7 +1,7 @@
 // The Addresses screen: every unique address ever seen, searchable and
 // sortable. Sorting and searching happen on the server (the list can be long).
 
-import { $, $$, esc, icon, flag, flagCode, toast, debounce, addOption, syncRows, sortableHeaders, svcChip } from './dom.js';
+import { $, $$, esc, icon, flag, flagCode, logo, toast, debounce, addOption, syncRows, sortableHeaders, svcChip } from './dom.js';
 import { fmtBytes, fmtDate, fmtAgo, fmtNum } from './format.js';
 import { app, on, emit, countryName, SCOPES } from './state.js';
 import { api } from './api.js';
@@ -19,7 +19,7 @@ function rowHtml(a) {
   return `<td><div class="cc">${flag(flagCode(a), a.ip)}<span>${esc(a.country ? countryName(a.country) : SCOPES[a.scope] || '')}</span></div></td>
     <td class="mono">${esc(a.ip)}</td>
     <td title="${esc(names.join(', '))}"><div class="cc"><span>${esc(name)}${extra ? ` <span class="dim">${esc(extra)}</span>` : ''}</span>${marks}</div></td>
-    <td title="${esc(a.org)}">${esc(a.org)}</td>
+    <td title="${esc(a.org)}"><div class="cc">${logo(a.asn)}<span>${esc(a.org)}</span></div></td>
     <td>${a.services.slice(-3).map(svcChip).join(' ')}</td>
     <td title="${esc(a.procs.join(', '))}">${esc(a.procs.slice(-2).join(', '))}</td>
     <td class="num">${fmtNum(a.calls)}</td>
@@ -93,5 +93,6 @@ export function initAddresses() {
   on('view-shown', (view) => { if (view === 'addresses') loadAddresses(true); });
   on('show-country', (cc) => { emit('show-view', 'addresses'); $('#a-cc').value = cc; loadAddresses(true); });
   on('marks-changed', () => loadAddresses());
+  on('logos-ready', () => { if (app.view === 'addresses') loadAddresses(); });
   on('data-cleared', () => loadAddresses(true));
 }

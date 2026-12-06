@@ -157,7 +157,7 @@ dependencies: edit a file and reload.
 | `js/main.js` | Start-up, navigation, live stream, keyboard shortcuts. |
 | `js/state.js` | Shared values and the message bus. |
 | `js/api.js` | `api(path, body)`: one function for talking to the server. |
-| `js/dom.js` | Page helpers: `esc()`, flags, tooltip, toast, table row syncing. |
+| `js/dom.js` | Page helpers: `esc()`, flags, company logos, tooltip, toast, table row syncing. |
 | `js/format.js` | Numbers and times as text. Pure, unit-tested. |
 | `js/filter.js` | The filter language. Pure, unit-tested. |
 | `js/textsize.js` | The text-size steps and their arithmetic. Pure, unit-tested. |

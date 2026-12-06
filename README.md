@@ -275,4 +275,5 @@ in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md):
 - country data from ip-location-db (CC0)
 - network-owner data from [DB-IP](https://db-ip.com) and RouteViews (CC BY 4.0)
 - flags from flag-icons (MIT)
+- company logos from theSVG, which gathers Simple Icons and others (CC0-1.0, MIT or Apache-2.0 per logo; the logos remain trademarks of their owners)
 - typefaces IBM Plex and Space Grotesk (SIL Open Font License 1.1)

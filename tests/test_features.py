@@ -316,6 +316,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("javascript", headers["Content-Type"])
         self.assertEqual(self.request("GET", "/flags/us.svg")[0], 200)
+        self.assertEqual(self.request("GET", "/logos.json")[0], 200)
+        status, headers, _ = self.request("GET", "/logos.svg")
+        self.assertEqual(status, 200)
+        self.assertIn("svg", headers["Content-Type"])
         self.assertEqual(self.request("GET", "/../server.py")[0], 404)
         self.assertEqual(self.request("GET", "/%2e%2e/server.py")[0], 404)
 
@@ -345,6 +349,67 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((one["label"], one["watched"]), ("<b>x</b>", True))
         self.assertEqual(self.json("POST", "/api/mark", {"ip": "203.0.113.99"})[0], 404)
         self.json("POST", "/api/mark", {"ip": "8.8.8.8", "label": "", "watched": False})
+
+
+class LogoTests(unittest.TestCase):
+    """The bundled company logos (built by tools/build_logos.py)."""
+
+    WEB = Path(__file__).resolve().parents[1] / "src/netra/web"
+
+    def setUp(self):
+        import xml.etree.ElementTree as ET
+        sys.path.insert(0, str(self.WEB.parents[2] / "tools"))
+        import build_logos
+        self.build = build_logos
+        self.index = json.loads((self.WEB / "logos.json").read_text("utf-8"))
+        self.sprite = ET.parse(self.WEB / "logos.svg").getroot()
+
+    def test_every_network_points_at_a_logo_that_exists(self):
+        ids = {s.get("id") for s in self.sprite}
+        self.assertGreater(len(ids), 100)
+        for asn, slug in self.index["asn"].items():
+            self.assertTrue(asn.isdigit())
+            self.assertRegex(slug, r"^[a-z0-9-]+$")
+            self.assertIn(f"lg-{slug}", ids)
+
+    def test_every_logo_has_an_open_licence_on_record(self):
+        used = set(self.index["asn"].values())
+        self.assertEqual(used, set(self.index["licenses"]))
+        self.assertLessEqual(set(self.index["licenses"].values()), self.build.OPEN_LICENSES)
+        self.assertFalse(used & (self.build.NEVER | self.build.WRONG))
+
+    def test_the_sprite_holds_only_plain_shapes(self):
+        ns = "{http://www.w3.org/2000/svg}"
+        for node in self.sprite.iter():
+            tag = node.tag.removeprefix(ns)
+            self.assertIn(tag, self.build.SHAPES | {"svg", "symbol"})
+            for name in node.attrib:
+                self.assertIn(name, self.build.SHAPE_ATTRS | {"id", "viewBox"})
+
+    def test_logo_files_with_anything_else_are_refused(self):
+        ok = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>x</title>' \
+             '<path d="M0 0h24v24z" fill="red" onclick="x()"/></svg>'
+        self.assertEqual(self.build.symbol("x", ok),
+                         '<symbol id="lg-x" viewBox="0 0 24 24"><path d="M0 0h24v24z"/></symbol>')
+        for bad in ('<script>1</script>', '<image href="http://a.example/x.png"/>',
+                    '<use href="#a"/>', '<style>*{}</style>', '<foreignObject/>'):
+            text = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{bad}</svg>'
+            self.assertIsNone(self.build.symbol("x", text), bad)
+        self.assertIsNone(self.build.symbol("x", '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'))
+
+    def test_matching_is_strict(self):
+        icons = {
+            "apple": {"slug": "apple", "title": "Apple", "url": "https://www.apple.com"},
+            "delta": {"slug": "delta", "title": "Delta", "url": "https://delta.example"},
+            "verizon": {"slug": "verizon", "title": "Verizon", "url": "https://verizon.example"},
+            "acme-cloud": {"slug": "acme-cloud", "title": "Acme Cloud", "url": "https://acme.example"},
+        }
+        owners = {1: "Apple Inc.", 2: "Apple Broadband Services Pvt. Ltd", 3: "DELTA S.A.",
+                  4: "Verizon Business", 5: "Acme Cloud GmbH", 6: "Somebody Else Ltd",
+                  7: "Acme Cloud Hosting Europe"}
+        sites = {6: "https://acme.example", 7: "http://www.acme.example/about"}
+        got = self.build.match(owners, icons, sites, {"apple", "delta"})
+        self.assertEqual(got, {1: "apple", 4: "verizon", 5: "acme-cloud", 7: "acme-cloud"})
 
 
 if __name__ == "__main__":
