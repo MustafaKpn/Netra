@@ -9,6 +9,9 @@ import { app } from './state.js';
 
 const drawn = new Map();   // chart element id -> { points, options }, for redraws
 
+/** Does this chart point hold a value? (A point without one is a gap.) */
+const known = (p) => p.a != null && p.b != null;
+
 /** A round step for about four gridlines between 0 and `max`. */
 function niceStep(max) {
   const rough = (max || 1) / 4;
@@ -21,8 +24,11 @@ function niceStep(max) {
 /**
  * Two-line chart (received and sent) with a hover crosshair.
  * @param {string} id        id of the container element
- * @param {{t:number, a:number, b:number}[]} points   time, received, sent
- * @param {{label:string, fmtY:(n:number)=>string, fmtX:(t:number, full?:boolean)=>string}} options
+ * @param {{t:number, a:?number, b:?number}[]} points   time, received, sent.
+ *        A point with a == null is a gap: nothing is drawn there.
+ * @param {{label:string, fmtY:(n:number)=>string, fmtX:(t:number, full?:boolean)=>string,
+ *          gapText?:string, note?:(p:object)=>string}} options
+ *        gapText is the tooltip for a gap; note adds one line to a point's tooltip.
  */
 export function lineChart(id, points, options) {
   drawn.set(id, { points, options });
@@ -30,13 +36,13 @@ export function lineChart(id, points, options) {
   if (el.classList.contains('as-table')) { drawAsTable(el, points, options); return; }
   const width = el.clientWidth, height = el.clientHeight;
   if (!width || !height) return;                 // not visible yet
-  if (!points.length) { el.innerHTML = '<div class="none">No data in this period yet.</div>'; return; }
+  if (!points.some(known)) { el.innerHTML = '<div class="none">No data in this period yet.</div>'; return; }
 
   const u = app.unit;                      // grows with the text size
   const margin = { left: 62 * u, right: 14 * u, top: 10 * u, bottom: 22 * u };
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
-  const max = Math.max(1, ...points.map((p) => Math.max(p.a, p.b)));
+  const max = Math.max(1, ...points.filter(known).map((p) => Math.max(p.a, p.b)));
   const step = niceStep(max);
   const top = Math.ceil(max / step) * step;
   const x = (i) => margin.left + (points.length > 1 ? (i / (points.length - 1)) * plotW : plotW / 2);
@@ -53,8 +59,18 @@ export function lineChart(id, points, options) {
     const anchor = k === 0 ? 'start' : k === labels ? 'end' : 'middle';
     axes += `<text x="${x(i)}" y="${height - 5 * u}" text-anchor="${anchor}">${esc(options.fmtX(points[i].t))}</text>`;
   }
-  const line = (key) => points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
-  const area = (key) => `${line(key)}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
+  // The line is cut at gaps. Each unbroken stretch ("run") is drawn on its own.
+  const runs = [];
+  points.forEach((p, i) => {
+    if (!known(p)) return;
+    if (i && known(points[i - 1])) runs[runs.length - 1].push(i); else runs.push([i]);
+  });
+  const at = (i, key) => `${x(i).toFixed(1)},${y(points[i][key]).toFixed(1)}`;
+  // a stretch of one point gets a tiny stroke, which the round line ends turn into a dot
+  const stroke = (run, key) => `M${run.map((i) => at(i, key)).join('L')}${run.length === 1 ? 'h0.01' : ''}`;
+  const line = (key) => runs.map((run) => stroke(run, key)).join('');
+  const area = (key) => runs.map((run) =>
+    `${stroke(run, key)}L${x(run[run.length - 1]).toFixed(1)},${y(0)}L${x(run[0]).toFixed(1)},${y(0)}Z`).join('');
 
   el.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(options.label)}. Use the Table button for the numbers.">${axes}
     <path class="area a-in" d="${area('a')}"/><path class="area a-out" d="${area('b')}"/>
@@ -73,17 +89,23 @@ export function lineChart(id, points, options) {
     const p = points[i];
     hover.setAttribute('visibility', 'visible');
     cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i));
-    dotIn.setAttribute('cx', x(i)); dotIn.setAttribute('cy', y(p.a));
-    dotOut.setAttribute('cx', x(i)); dotOut.setAttribute('cy', y(p.b));
-    showTip(`<b>${esc(options.fmtX(p.t, true))}</b>`
-      + `<div><i class="sw in"></i>Received ${esc(options.fmtY(p.a))}</div>`
-      + `<div><i class="sw out"></i>Sent ${esc(options.fmtY(p.b))}</div>`, event.clientX, event.clientY);
+    for (const [dot, key] of [[dotIn, 'a'], [dotOut, 'b']]) {
+      dot.setAttribute('visibility', known(p) ? 'inherit' : 'hidden');
+      if (known(p)) { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p[key])); }
+    }
+    const lines = known(p)
+      ? `<div><i class="sw in"></i>Received ${esc(options.fmtY(p.a))}</div>`
+        + `<div><i class="sw out"></i>Sent ${esc(options.fmtY(p.b))}</div>`
+        + (options.note ? `<div>${esc(options.note(p))}</div>` : '')
+      : `<div>${esc(options.gapText || 'No data')}</div>`;
+    showTip(`<b>${esc(options.fmtX(p.t, true))}</b>${lines}`, event.clientX, event.clientY);
   });
   hitArea.addEventListener('mouseleave', () => { hover.setAttribute('visibility', 'hidden'); hideTip(); });
 }
 
 function drawAsTable(el, points, options) {
-  const rows = points.slice().reverse().map((p) =>
+  if (!points.some(known)) { el.innerHTML = '<div class="none">No data in this period yet.</div>'; return; }
+  const rows = points.filter(known).reverse().map((p) =>
     `<tr><td>${esc(options.fmtX(p.t, true))}</td><td>${esc(options.fmtY(p.a))}</td><td>${esc(options.fmtY(p.b))}</td></tr>`).join('');
   el.innerHTML = `<table class="mini-table"><thead><tr><th scope="col">Time</th>`
     + `<th scope="col">Received</th><th scope="col">Sent</th></tr></thead><tbody>${rows}</tbody></table>`;

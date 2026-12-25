@@ -59,7 +59,7 @@ One sentence each:
 | `capture_helper.py` | The only code that may run as administrator. Opens a packet socket and writes pcap to stdout. Standard library only, no imports from the app. |
 | `decode.py` | IPv4, IPv6, TCP, UDP, ICMP, ARP, plus DNS answers, TLS server names and HTTP request lines. Never raises on bad input. |
 | `engine.py` | The centre. Read its docstring first. |
-| `store.py` | All SQL lives here. Three tables: `addresses`, `calls`, `buckets`. |
+| `store.py` | All SQL lives here. Four tables: `addresses`, `calls`, `buckets`, `speeds`. |
 | `ifaces.py` | Interface list and speeds, and the "local port → program" map (via psutil). |
 | `geo.py` | Offline IP → country and IP → network owner lookups. |
 | `server.py` | Local web server: static files, JSON API, live event stream. |
@@ -112,6 +112,7 @@ SQLite, at `~/.local/share/netra/inspector.db`, file mode `0600`.
 | `addresses` | unique remote IP | country, owner, names, ports, programs, first/last seen, totals, `label`, `watched` |
 | `calls` | connection | ip, started, ended, protocol, ports, program, bytes |
 | `buckets` | minute × interface × protocol × country × program | bytes and packets in and out |
+| `speeds` | interface × period (one minute; one hour once older than 8 days) | seconds measured, bytes in and out, highest speed in and out. Kept for 366 days. Read from the system's byte counters, so it needs no capture permission |
 | `meta` | setting | JSON value |
 
 New columns are added through `MIGRATIONS` in `store.py`, so older databases
@@ -131,6 +132,7 @@ All under `http://127.0.0.1:<port>`, all requiring the session cookie.
 | `GET /api/address?ip=` | one address with its call log |
 | `GET /api/stats?range=&iface=` | totals and chart data |
 | `GET /api/interfaces` | interface cards |
+| `GET /api/speeds?range=&iface=` | average speed of one interface over time (`1h` to `1y`); unmeasured periods are `null` |
 | `POST /api/capture` | `{action: pause \| resume \| elevate \| restart}` |
 | `POST /api/mark` | `{ip, label, watched}` |
 | `POST /api/settings` | `{ignored_ifaces, retention_days}` |
@@ -161,12 +163,14 @@ dependencies: edit a file and reload.
 | `js/format.js` | Numbers and times as text. Pure, unit-tested. |
 | `js/filter.js` | The filter language. Pure, unit-tested. |
 | `js/textsize.js` | The text-size steps and their arithmetic. Pure, unit-tested. |
-| `js/charts.js` | Line chart, bar list and sparkline, drawn as SVG/HTML. |
+| `js/charts.js` | Line chart (with gaps for missing data), bar list and sparkline, drawn as SVG/HTML. |
 | `js/traffic.js` | Traffic screen: filter bar and the virtual packet list. |
 | `js/connections.js` | Connections view. |
 | `js/addresses.js` | Addresses screen. |
 | `js/stats.js` | Statistics screen. |
 | `js/interfaces.js` | Interfaces screen. |
+| `js/speed.js` | The average-speed-over-time chart on the Interfaces screen. |
+| `js/speedtext.js` | Wording for that chart. Pure, unit-tested. |
 | `js/drawer.js` | Details panel for a packet or an address. |
 | `js/settings.js` | Settings dialog and theme. |
 | `js/learn.js` | Learn screen: lesson list, lesson pages, practical buttons, tasks. |

@@ -217,6 +217,111 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(store.addresses()["all"], 0)
 
 
+class SpeedTests(unittest.TestCase):
+    """Average speed per interface over time (the chart on the Interfaces screen)."""
+
+    NOW = 1_800_000_000 // 86400 * 86400 + 43200        # noon, on a minute boundary
+
+    def test_readings_add_up_to_one_row_per_minute(self):
+        from netra.ifaces import SpeedLog
+        log = SpeedLog()
+        for second in range(60):
+            log.add(self.NOW + second, "eth0", 1.0, 1000, 100)
+        log.add(self.NOW + 30, "eth0", 1.0, 9000, 0)        # one busy second
+        log.add(self.NOW + 60, "eth0", 1.0, 500, 50)        # the next minute
+        self.assertEqual(log.take(self.NOW + 59), [])       # minute not over yet
+        self.assertEqual(log.take(self.NOW + 61),
+                         [(self.NOW, "eth0", 61.0, 69000, 6000, 9000.0, 100.0)])
+        self.assertEqual(len(log.take()), 1)                # None: everything left
+        self.assertEqual(log.take(), [])
+
+    def test_a_sleep_or_clock_jump_is_not_a_reading(self):
+        from netra.ifaces import SpeedLog
+        log = SpeedLog()
+        log.add(self.NOW, "eth0", 3600.0, 10**9, 10**9)     # woke up after an hour
+        log.add(self.NOW, "eth0", 0.0, 5, 5)
+        log.add(self.NOW, "eth0", -1.0, 5, 5)
+        self.assertEqual(log.take(), [])
+
+    def test_average_is_bytes_over_measured_time_and_gaps_stay_empty(self):
+        store = Store(":memory:")
+        hour = self.NOW - 3600
+        # 30 measured minutes at 2000 B/s, then nothing for the rest of the hour
+        store.add_speeds([(hour + m * 60, "eth0", 60.0, 120_000, 6_000, 5000.0, 300.0)
+                          for m in range(30)])
+        data = store.speeds("1h", "eth0", now=self.NOW)
+        self.assertEqual((data["step"], len(data["series"])), (60, 61))
+        self.assertEqual(data["series"][0], [hour, 2000.0, 100.0, 5000.0, 300.0, 60])
+        self.assertEqual(data["series"][45][1:], [None, None, None, None, 0])
+        summary = data["summary"]
+        self.assertEqual((summary["avg_rx"], summary["avg_tx"]), (2000.0, 100.0))
+        self.assertEqual((summary["rx"], summary["secs"]), (3_600_000, 1800))
+        self.assertAlmostEqual(summary["measured"], 0.5, places=2)
+        # wider points average the same data instead of adding it up
+        day = store.speeds("24h", "eth0", now=self.NOW)
+        measured = [p for p in day["series"] if p[1] is not None]
+        self.assertEqual([p[1] for p in measured], [2000.0, 2000.0])
+        self.assertEqual(day["step"], 900)
+
+    def test_nothing_measured_is_none_not_zero(self):
+        store = Store(":memory:")
+        data = store.speeds("1y", now=self.NOW)
+        self.assertEqual((data["iface"], data["ifaces"]), ("", []))
+        self.assertIsNone(data["summary"]["avg_rx"])
+        self.assertTrue(all(p[1] is None for p in data["series"]))
+        self.assertEqual(store.speeds("nonsense", now=self.NOW)["range"], "24h")
+
+    def test_same_minute_twice_is_merged(self):
+        store = Store(":memory:")
+        for _ in range(2):
+            store.add_speeds([(self.NOW - 120, "eth0", 20.0, 1000, 10, 80.0, 2.0)])
+        store.add_speeds([(self.NOW - 120, "eth0", 10.0, 500, 5, 90.0, 1.0)])
+        point = [p for p in store.speeds("1h", "eth0", now=self.NOW)["series"] if p[5]][0]
+        self.assertEqual(point[1:], [50.0, 0.5, 90.0, 2.0, 50])
+
+    def test_a_year_is_kept_and_old_minutes_become_hours(self):
+        store = Store(":memory:")
+        old = self.NOW - 20 * 86400                          # older than 8 days
+        store.add_speeds([(old + m * 60, "wlan0", 60.0, 60_000, 600, 4000.0 + m, 50.0)
+                          for m in range(120)])
+        store.add_speeds([(self.NOW - 300, "wlan0", 60.0, 60_000, 600, 1500.0, 20.0)])
+        store.add_speeds([(self.NOW - 400 * 86400, "wlan0", 3600.0, 1, 1, 1.0, 1.0)], span=3600)
+        before = store.speeds("1y", "wlan0", now=self.NOW)
+        store.compact_speeds(self.NOW)
+        store.compact_speeds(self.NOW)                       # running twice changes nothing
+        spans = dict(store.db.execute("SELECT span, COUNT(*) FROM speeds GROUP BY span"))
+        self.assertEqual(spans, {60: 1, 3600: 2})            # 400-day-old row is gone
+        after = store.speeds("1y", "wlan0", now=self.NOW)
+        self.assertEqual(before["series"], after["series"])  # same chart, fewer rows
+        self.assertEqual((after["step"], len(after["series"])), (86400, 366))
+        self.assertEqual(after["summary"]["peak_rx"], 4119.0)
+        self.assertEqual(after["summary"]["avg_rx"], 1000.0)
+
+    def test_most_recently_measured_interface_is_shown_first(self):
+        store = Store(":memory:")
+        store.add_speeds([(self.NOW - 100 * 86400, "eth0", 3600.0, 10**12, 1, 1.0, 1.0)], span=3600)
+        store.add_speeds([(self.NOW - 600, "wlan0", 60.0, 10, 1, 1.0, 1.0)])
+        data = store.speeds("24h", now=self.NOW)
+        self.assertEqual((data["iface"], data["ifaces"]), ("wlan0", ["wlan0", "eth0"]))
+        self.assertEqual(store.speeds("24h", "nope", now=self.NOW)["iface"], "wlan0")
+
+    def test_engine_saves_finished_minutes_but_not_unrecorded_interfaces(self):
+        from netra.ifaces import SpeedLog
+        store, monitor = Store(":memory:"), FakeMonitor()
+        monitor.speeds = SpeedLog()
+        engine = Engine(store, monitor)                      # "lo" is not recorded by default
+        for name in ("eth0", "lo"):
+            monitor.speeds.add(self.NOW - 90, name, 1.0, 700, 70)
+            monitor.speeds.add(self.NOW, name, 1.0, 700, 70)
+        engine.save_speeds(self.NOW)
+        self.assertEqual(store.db.execute("SELECT iface, t FROM speeds").fetchall()[0][:],
+                         ("eth0", self.NOW - 120))
+        engine.save_speeds()                                 # on quit: the open minute too
+        self.assertEqual(store.speeds("1h", now=self.NOW + 60)["ifaces"], ["eth0"])
+        store.clear()
+        self.assertEqual(store.speeds("1y", now=self.NOW)["ifaces"], [])
+
+
 class PcapStreamTests(unittest.TestCase):
     def test_sll2_stream(self):
         got = []

@@ -40,6 +40,8 @@ STEPS = [
     ("addresses", "location.hash = 'addresses'"),
     ("address-details", "document.querySelector('#a-table tbody tr').click()"),
     ("interfaces", "document.querySelector('#d-close').click(); location.hash = 'ifaces'"),
+    # the same screen with the speed chart stretched to a whole year
+    ("interfaces-year", "document.querySelector('#sp-range [data-range=\"1y\"]').click()"),
     ("learn-lesson", "location.hash = 'learn/dns'"),
     # the practice web server of the HTTP lesson, started and scrolled into view
     ("learn-tool",

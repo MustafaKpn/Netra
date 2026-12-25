@@ -73,6 +73,19 @@ CREATE TABLE IF NOT EXISTS buckets (
     PRIMARY KEY (minute, iface, transport, service, country, proc)
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Measured speed of each interface. One row per interface per period;
+-- span is the length of the period in seconds (60, or 3600 once compacted).
+CREATE TABLE IF NOT EXISTS speeds (
+    iface TEXT NOT NULL,
+    t INTEGER NOT NULL,
+    span INTEGER NOT NULL,
+    secs REAL NOT NULL DEFAULT 0,
+    rx INTEGER NOT NULL DEFAULT 0,
+    tx INTEGER NOT NULL DEFAULT 0,
+    peak_rx REAL NOT NULL DEFAULT 0,
+    peak_tx REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (iface, t, span)
+) WITHOUT ROWID;
 """
 
 # Columns added after 1.0.0. Older databases get them on first open.
@@ -91,6 +104,16 @@ RANGES = {  # name -> (seconds back, bucket seconds)
     "30d": (30 * 86400, 21600),
     "all": (None, 86400),
 }
+SPEED_RANGES = {  # name -> (seconds back, seconds per chart point)
+    "1h": (3600, 60),
+    "24h": (86400, 900),
+    "7d": (7 * 86400, 3600),
+    "30d": (30 * 86400, 6 * 3600),
+    "90d": (90 * 86400, 86400),
+    "1y": (365 * 86400, 86400),
+}
+SPEED_MINUTE_DAYS = 8     # minute rows older than this become hour rows
+SPEED_KEEP_DAYS = 366     # hour rows older than this are deleted
 ADDRESS_SORTS = {
     "last_seen": "last_seen", "first_seen": "first_seen", "calls": "calls",
     "bytes": "(bytes_in + bytes_out)", "ip": "ip", "country": "country",
@@ -194,6 +217,98 @@ class Store:
             self.db.commit()
         return ids
 
+    # -- interface speeds -------------------------------------------------
+    def add_speeds(self, rows, span: int = 60):
+        """Save rows of (t, iface, secs, rx, tx, peak_rx, peak_tx).
+
+        A period that already has a row is added to, so two short runs of
+        the app in the same minute end up as one row.
+        """
+        if not rows:
+            return
+        with self.lock:
+            self.db.executemany(
+                "INSERT INTO speeds (t, iface, span, secs, rx, tx, peak_rx, peak_tx)"
+                " VALUES (?,?,?,?,?,?,?,?) ON CONFLICT (iface, t, span) DO UPDATE SET"
+                " secs=secs+excluded.secs, rx=rx+excluded.rx, tx=tx+excluded.tx,"
+                " peak_rx=max(peak_rx, excluded.peak_rx),"
+                " peak_tx=max(peak_tx, excluded.peak_tx)",
+                [(int(r[0]), str(r[1]), int(span), *r[2:7]) for r in rows])
+            self.db.commit()
+
+    def compact_speeds(self, now: float | None = None):
+        """Fold old minute rows into hour rows and drop rows older than a year.
+
+        This is what keeps a year of history small: about 8,800 rows per
+        interface per year instead of 525,000.
+        """
+        now = time.time() if now is None else now
+        cutoff = (int(now - SPEED_MINUTE_DAYS * 86400) // 3600) * 3600
+        with self.lock:
+            self.db.execute(
+                "INSERT INTO speeds (iface, t, span, secs, rx, tx, peak_rx, peak_tx)"
+                " SELECT iface, (t / 3600) * 3600, 3600, SUM(secs), SUM(rx), SUM(tx),"
+                " MAX(peak_rx), MAX(peak_tx) FROM speeds WHERE span < 3600 AND t < ?"
+                " GROUP BY iface, t / 3600"
+                " ON CONFLICT (iface, t, span) DO UPDATE SET"
+                " secs=secs+excluded.secs, rx=rx+excluded.rx, tx=tx+excluded.tx,"
+                " peak_rx=max(peak_rx, excluded.peak_rx),"
+                " peak_tx=max(peak_tx, excluded.peak_tx)", (cutoff,))
+            self.db.execute("DELETE FROM speeds WHERE span < 3600 AND t < ?", (cutoff,))
+            self.db.execute("DELETE FROM speeds WHERE t < ?",
+                            (int(now - SPEED_KEEP_DAYS * 86400),))
+            self.db.commit()
+
+    def speeds(self, rng: str = "24h", iface: str = "", now: float | None = None) -> dict:
+        """Average speed of one interface over time, for a chart.
+
+        Each point is [t, average receive speed, average send speed, highest
+        receive speed, highest send speed, seconds measured], speeds in bytes
+        per second. A period in which nothing was measured has None for the
+        speeds: "not measured" is not the same as "zero".
+        """
+        # Without a chosen interface, the one measured most recently is shown.
+        now = time.time() if now is None else now
+        if rng not in SPEED_RANGES:
+            rng = "24h"
+        back, step = SPEED_RANGES[rng]
+        since = (int(now - back) // step) * step
+        with self.lock:
+            names = [r[0] for r in self.db.execute(
+                "SELECT iface FROM speeds WHERE t >= ? GROUP BY iface"
+                " ORDER BY MAX(t) / 3600 DESC, SUM(rx + tx) DESC, iface",
+                (int(now - SPEED_KEEP_DAYS * 86400),))]
+            if iface not in names:
+                iface = names[0] if names else ""
+            rows = self.db.execute(
+                "SELECT (t / ?) * ? AS p, SUM(secs), SUM(rx), SUM(tx), MAX(peak_rx),"
+                " MAX(peak_tx) FROM speeds WHERE iface = ? AND t >= ? AND t <= ?"
+                " GROUP BY p ORDER BY p", (step, step, iface, since, int(now))).fetchall()
+        have = {int(r[0]): r for r in rows if r[1] > 0}
+        series, total = [], [0.0, 0, 0, 0.0, 0.0]
+        for t in range(since, int(now) + 1, step):
+            r = have.get(t)
+            if r is None:
+                series.append([t, None, None, None, None, 0])
+                continue
+            series.append([t, r[2] / r[1], r[3] / r[1], r[4], r[5], round(r[1])])
+            total = [total[0] + r[1], total[1] + r[2], total[2] + r[3],
+                     max(total[3], r[4]), max(total[4], r[5])]
+        secs = total[0]
+        return {
+            "range": rng, "since": since, "until": now, "step": step,
+            "iface": iface, "ifaces": names, "series": series,
+            "summary": {
+                "secs": round(secs), "rx": total[1], "tx": total[2],
+                "avg_rx": total[1] / secs if secs else None,
+                "avg_tx": total[2] / secs if secs else None,
+                "peak_rx": total[3] if secs else None,
+                "peak_tx": total[4] if secs else None,
+                # share of the period that was actually measured, 0..1
+                "measured": min(1.0, secs / max(1.0, now - since)),
+            },
+        }
+
     def add_hostname(self, ip, name):
         with self.lock:
             row = self.db.execute("SELECT hostnames FROM addresses WHERE ip=?",
@@ -236,7 +351,7 @@ class Store:
 
     def clear(self):
         with self.lock:
-            for table in ("addresses", "calls", "buckets"):
+            for table in ("addresses", "calls", "buckets", "speeds"):
                 self.db.execute(f"DELETE FROM {table}")
             self.db.commit()
             self.db.execute("VACUUM")

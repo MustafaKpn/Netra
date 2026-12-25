@@ -10,6 +10,46 @@ from collections import deque
 import psutil
 
 HISTORY = 60  # seconds of per-interface rate history kept for sparklines
+# A reading longer than this is not one second of traffic: the computer slept
+# or the clock jumped. It is left out of the speed log, not averaged in.
+MAX_SAMPLE_SECONDS = 5.0
+
+
+class SpeedLog:
+    """Adds up per-interface readings into one row per interface per minute.
+
+    A row is (minute, interface, seconds measured, bytes received, bytes
+    sent, highest receive speed, highest send speed). The average speed of a
+    period is bytes / seconds measured, so time when nothing was measuring
+    (app closed, computer asleep) never counts as "zero speed".
+    """
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self._rows: dict[tuple, list] = {}
+
+    def add(self, now: float, name: str, seconds: float, received: int, sent: int):
+        if not 0 < seconds <= MAX_SAMPLE_SECONDS:
+            return
+        key = (int(now) // 60 * 60, name)
+        with self.lock:
+            row = self._rows.get(key)
+            if row is None:
+                if len(self._rows) > 20000:      # nobody is collecting: start over
+                    self._rows.clear()
+                row = self._rows[key] = [0.0, 0, 0, 0.0, 0.0]
+            row[0] += seconds
+            row[1] += received
+            row[2] += sent
+            row[3] = max(row[3], received / seconds)
+            row[4] = max(row[4], sent / seconds)
+
+    def take(self, now: float | None = None) -> list[tuple]:
+        """Remove and return the rows of minutes that are over (all, if now is None)."""
+        current = None if now is None else int(now) // 60 * 60
+        with self.lock:
+            done = [k for k in self._rows if current is None or k[0] < current]
+            return [(*k, *self._rows.pop(k)) for k in sorted(done)]
 
 
 def kind_of(name: str) -> str:
@@ -65,6 +105,7 @@ class SystemMonitor(threading.Thread):
         self._prev_t = 0.0
         self._hist: dict[str, deque] = {}
         self._pid_names: dict[int, str] = {}
+        self.speeds = SpeedLog()
         self._stop_evt = threading.Event()
         self.refresh_interfaces()
         self.refresh_procs()
@@ -110,8 +151,12 @@ class SystemMonitor(threading.Thread):
             if c:
                 prev = self._prev.get(name)
                 if prev and dt > 0:
-                    rx_rate = max(0.0, (c.bytes_recv - prev[0]) / dt)
-                    tx_rate = max(0.0, (c.bytes_sent - prev[1]) / dt)
+                    # a counter that went backwards was reset: count it as 0
+                    received = max(0, c.bytes_recv - prev[0])
+                    sent = max(0, c.bytes_sent - prev[1])
+                    rx_rate, tx_rate = received / dt, sent / dt
+                    if st and st.isup:
+                        self.speeds.add(now, name, dt, received, sent)
                 self._prev[name] = (c.bytes_recv, c.bytes_sent)
             hist = self._hist.setdefault(name, deque(maxlen=HISTORY))
             if dt > 0:

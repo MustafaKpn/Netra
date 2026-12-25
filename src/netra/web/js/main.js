@@ -11,6 +11,7 @@ import { initConnections } from './connections.js';
 import { initAddresses, loadAddresses } from './addresses.js';
 import { initStats, loadStats } from './stats.js';
 import { initInterfaces, loadInterfaces } from './interfaces.js';
+import { initSpeeds } from './speed.js';
 import { initDrawer, closeDetails } from './drawer.js';
 import { initSettings, changeTextSize } from './settings.js';
 import { initLearn } from './learn.js';
@@ -163,6 +164,7 @@ async function start() {
   initAddresses();
   initStats();
   initInterfaces();
+  initSpeeds();
   initDrawer();
   initSettings(info);
   for (const i of info.interfaces) emit('interface-seen', i.name);

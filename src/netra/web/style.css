@@ -684,6 +684,10 @@ button.bar-row:active { background: var(--surface-2); }
 .foot { color: var(--ink-3); font-size: var(--t-caption); margin-top: calc(14 * var(--u)); max-width: calc(900 * var(--u)); }
 
 /* ------------------------------------------------------------ 8. interfaces */
+.speed-card { margin-bottom: calc(12 * var(--u)); }
+.speed-bar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8 * var(--u)); margin-bottom: calc(10 * var(--u)); }
+.speed-card .chart { height: calc(220 * var(--u)); }
+.speed-card .foot { margin-top: calc(10 * var(--u)); }
 .if-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(320 * var(--u))), 1fr)); gap: calc(12 * var(--u)); }
 .if-card {
   /* minmax(0, 1fr): content must fit the card, never widen it */

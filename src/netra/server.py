@@ -213,6 +213,9 @@ class Handler(BaseHTTPRequestHandler):
     def api_get_stats(self, q):
         self._json(self.app.store.stats(q.get("range", "24h"), q.get("iface", "")))
 
+    def api_get_speeds(self, q):
+        self._json(self.app.store.speeds(q.get("range", "24h"), q.get("iface", "")))
+
     def api_get_stream(self, q):
         """Server-sent events: batches of new packets plus a once-a-second tick."""
         engine, app = self.app.engine, self.app

@@ -111,6 +111,8 @@ class DemoMonitor:
         self._history = deque([(0, 0)] * 30, maxlen=60)
         self._second = [0, 0]
         self._totals = [0, 0, 0, 0]
+        from .ifaces import SpeedLog
+        self.speeds = SpeedLog()
         self._stop_evt = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True,
                                         name="demo-monitor")
@@ -125,6 +127,7 @@ class DemoMonitor:
         while not self._stop_evt.wait(1.0):
             with self.lock:
                 self._history.append(tuple(self._second))
+                self.speeds.add(time.time(), IFACE, 1.0, *self._second)
                 self._second = [0, 0]
 
     def account(self, received: int, sent: int):
@@ -309,6 +312,39 @@ class DemoCapture:
                 "message": "", "can_elevate": False}
 
 
+def seed_speeds(store, now: float, rnd: random.Random):
+    """A made-up year of interface speeds: busy evenings, nights switched off,
+    a holiday with nothing measured, and a cable used in the first months."""
+    def reading(t, seconds, scale):
+        hour = time.localtime(t).tm_hour
+        if hour < 7:                                   # computer off at night
+            return None
+        busy = 0.2 + 0.8 * max(0.0, math.sin((hour - 7) / 17 * math.pi))
+        rx = scale * busy * rnd.uniform(0.4, 1.6)      # average bytes per second
+        tx = rx * rnd.uniform(0.06, 0.14)
+        used = seconds * rnd.uniform(0.7, 1.0)
+        return (used, int(rx * used), int(tx * used),
+                rx * rnd.uniform(4, 12), tx * rnd.uniform(3, 8))
+
+    hours, minutes = [], []
+    first_hour = int(now - 365 * 86400) // 3600 * 3600
+    recent = int(now - 7 * 86400) // 3600 * 3600
+    for t in range(first_hour, recent, 3600):
+        day = (now - t) / 86400
+        if 200 < day < 214:                            # away: nothing measured
+            continue
+        cable = day > 250                              # used a cable back then
+        row = reading(t, 3600, 1_400_000 if cable else 620_000)
+        if row:
+            hours.append((t, "eth0" if cable else IFACE, *row))
+    for t in range(recent, int(now) // 60 * 60, 60):
+        row = reading(t, 60, 620_000)
+        if row:
+            minutes.append((t, IFACE, *row))
+    store.add_speeds(hours, span=3600)
+    store.add_speeds(minutes)
+
+
 def seed_history(store, days: int = 7, seed: int = 7):
     """Fill the database with a plausible past so charts are not empty."""
     from . import geo
@@ -374,5 +410,6 @@ def seed_history(store, days: int = 7, seed: int = 7):
             "bytes_in": 52_000, "bytes_out": 31_000, "pkts_in": 400, "pkts_out": 380,
         }
     store.flush(list(addresses.values()), calls, [], buckets)
+    seed_speeds(store, now, rnd)
     store.set_mark("194.0.1.1", "My mail provider", True)
     store.set_mark("192.36.148.17", "Music streaming", False)

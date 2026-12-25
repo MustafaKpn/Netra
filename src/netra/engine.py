@@ -152,6 +152,7 @@ class Engine:
         if self._flusher.is_alive():
             self._flusher.join(timeout=5)
         self.flush()
+        self.save_speeds()
 
     # ------------------------------------------------------------ settings
     def update_settings(self, changes: dict):
@@ -514,11 +515,23 @@ class Engine:
         while not self._stop_evt.wait(FLUSH_SECONDS):
             try:
                 self.flush()
+                self.save_speeds(time.time())
                 if time.time() - last_prune > 3600:
                     last_prune = time.time()
                     self.store.prune(self.settings.get("retention_days", 30))
+                    self.store.compact_speeds()
             except Exception as exc:  # noqa: BLE001 - keep capturing
                 print(f"netra: saving failed: {exc!r}")
+
+    def save_speeds(self, now: float | None = None):
+        """Save the interface speed readings of finished minutes (all, if now is None).
+
+        Interfaces the user chose not to record are left out here too.
+        """
+        log = getattr(self.monitor, "speeds", None)
+        if log is None:
+            return
+        self.store.add_speeds([r for r in log.take(now) if r[1] not in self.ignored])
 
     def flush(self):
         """Write everything collected since the last flush to the database."""

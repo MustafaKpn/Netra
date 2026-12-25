@@ -38,7 +38,7 @@ It is published in case it helps someone else learn the same way.
 | **Traffic** | Every packet as a row: time, direction, flag, who, protocol, size, program. Switch to **Connections** for one row per connection with live speed. Filter as you type. |
 | **Addresses** | Every address ever contacted: country, network owner, names, programs, ports, totals, and a log of when it was called. Add labels and a watchlist. |
 | **Statistics** | Totals and charts from the last hour up to all time: speed, countries, addresses, protocols, programs, interfaces. |
-| **Interfaces** | Each network connection (Wi-Fi, Ethernet, VPN, virtual) with live speed and a switch to record it or not. |
+| **Interfaces** | Each network connection (Wi-Fi, Ethernet, VPN, virtual) with live speed and a switch to record it or not. A chart shows the average speed of one interface over time, from the last hour up to a year. |
 | **Learn** | A practical networking course that uses the other four screens as its lab. |
 
 Click any packet to see it taken apart layer by layer. Press a field and its
@@ -58,7 +58,8 @@ bytes light up.
 <td><img src="docs/screenshots/statistics-light.png" alt="Statistics screen in the light theme"></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/interfaces.png" alt="Interfaces screen with one card per network connection"></td>
+<td><img src="docs/screenshots/interfaces.png" alt="Interfaces screen: average speed of one interface over the last 24 hours, and one card per network connection"></td>
+<td><img src="docs/screenshots/interfaces-year.png" alt="The same speed chart showing a whole year, with gaps where nothing was measured"></td>
 </tr>
 </table>
 

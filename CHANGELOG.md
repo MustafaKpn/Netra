@@ -3,6 +3,28 @@
 All notable changes are listed here. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 2.3.0
+
+### Added
+
+- **Average speed over time, per interface.** The Interfaces screen has a new
+  chart: pick an interface and a period (last hour, 24 hours, 7 days, 30 days,
+  90 days or 1 year) and see its average receive and send speed. Hover for the
+  highest speed in each point; the Table button gives the numbers.
+- Speeds are read from the system's own counters once a second while Netra
+  runs, so the chart works without capture permission. Time when Netra was
+  closed, the computer was asleep or the interface was not connected is left
+  blank, never drawn as zero, and the text under the chart says how much of
+  the period was really measured.
+- One year is kept in a small space: one row per interface per minute for
+  8 days, then one row per hour (about 8,800 rows per interface per year).
+  Interfaces you chose not to record are not logged, and "Delete all saved
+  data" removes the speeds too.
+
+### Changed
+
+- Line charts can now show gaps instead of joining across missing data.
+
 ## 2.2.0
 
 ### Added

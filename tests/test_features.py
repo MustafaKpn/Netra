@@ -323,6 +323,18 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/../server.py")[0], 404)
         self.assertEqual(self.request("GET", "/%2e%2e/server.py")[0], 404)
 
+    def test_speeds_api_serves_a_year_per_interface(self):
+        status, data = self.json("GET", "/api/speeds?range=1y&iface=eth0")
+        self.assertEqual(status, 200)
+        self.assertEqual((data["range"], data["step"], data["iface"]), ("1y", 86400, "eth0"))
+        self.assertEqual(len(data["series"]), 366)
+        self.assertIn("wlan0", data["ifaces"])
+        self.assertTrue(any(p[1] is None for p in data["series"]))      # gaps are kept
+        self.assertTrue(any(p[1] for p in data["series"]))
+        status, data = self.json("GET", "/api/speeds")
+        self.assertEqual((data["range"], data["iface"]), ("24h", "wlan0"))
+        self.assertGreater(data["summary"]["avg_rx"], 0)
+
     def test_state_flows_stats_and_addresses(self):
         status, state = self.json("GET", "/api/state")
         self.assertEqual(status, 200)
